@@ -1,20 +1,23 @@
 import type { APIRoute } from 'astro';
-import { ensureDb, getBalance, getCurrentUser, getSettings, json } from '../../lib/db';
+import { ensureDb, getBalance, getCurrentUser, getDisplaySessionOptions, getSettings, json, refreshScheduledPosts } from '../../lib/db';
 
 export const prerender = false;
 
 export const GET: APIRoute = async ({ request }) => {
   try {
     const db = await ensureDb();
+    await refreshScheduledPosts(db);
     const settings = await getSettings(db);
     const user = await getCurrentUser(db, request);
-    if (!user) return json({ user: null, balance: 0, settings, my_posts: [], feedback_received: [] });
+    if (!user) return json({ user: null, balance: 0, settings, sessions: await getDisplaySessionOptions(db), my_posts: [], feedback_received: [] });
 
-    const [balance, myPosts, feedbackReceived] = await Promise.all([
+    const [balance, sessions, myPosts, feedbackReceived] = await Promise.all([
       getBalance(db, user.id),
+      getDisplaySessionOptions(db),
       db.execute({
-        sql: `SELECT p.*, COUNT(f.id) AS feedback_count
-              FROM posts p LEFT JOIN feedback f ON f.post_id = p.id
+        sql: `SELECT p.*, ds.name AS session_name, COUNT(f.id) AS feedback_count
+              FROM posts p LEFT JOIN display_sessions ds ON ds.id = p.display_session_id
+              LEFT JOIN feedback f ON f.post_id = p.id
               WHERE p.user_id = ?
               GROUP BY p.id ORDER BY p.created_at DESC LIMIT 20`,
         args: [user.id],
@@ -35,6 +38,7 @@ export const GET: APIRoute = async ({ request }) => {
       user,
       balance,
       settings,
+      sessions,
       my_posts: myPosts.rows,
       feedback_received: feedbackReceived.rows,
     });

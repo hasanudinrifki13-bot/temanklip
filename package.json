@@ -6,6 +6,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
+    "cf": "^1.4.0",
     "typescript": "^5.9.3"
   },
   "name": "temanklip",
@@ -16,7 +17,9 @@
     "dev": "astro dev",
     "preview": "astro preview",
     "check:turso": "node scripts/check-turso.mjs",
-    "init:turso": "node scripts/init-turso.mjs"
+    "init:turso": "node scripts/init-turso.mjs",
+    "deploy": "cf deploy",
+    "deploy:prebuilt": "cf deploy --prebuilt"
   },
   "type": "module",
   "version": "1.0.0"

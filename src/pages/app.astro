@@ -17,45 +17,73 @@ export const prerender = false;
   </head>
   <body class="app-body">
     <div class="app-loading" id="appLoading"><img src="/logo.png" alt="" /><strong>Memeriksa sesi member...</strong><span>Portal operasi hanya terbuka setelah login.</span></div>
-    <div class="shell app-shell-page hidden" id="appShell">
-      <header class="topbar">
-        <a class="brand" href="/app">
+    <div class="member-shell hidden" id="appShell">
+      <aside class="member-sidebar">
+        <a class="member-brand" href="#beranda" data-member-nav="beranda">
           <img class="logo" src="/logo.png" alt="Logo TemanKlip" />
-          <span><strong>TemanKlip</strong><span>Portal operasi member</span></span>
+          <span><strong>TemanKlip</strong><small>Portal operasi member</small></span>
         </a>
-        <nav class="nav app-nav" aria-label="Navigasi portal member">
-          <a class="active" href="#beranda">Beranda</a>
-          <a href="#feed">Feed Video</a>
-          <button id="navShareButton" type="button">Share Link</button>
-          <a href="#videoku">Videoku</a>
-          <a href="#feedback">Feedback</a>
-          <button id="navProfileButton" type="button">Profil</button>
-          <a href="/">Penjelasan</a>
-          <span class="wallet-pill"><small>Poin</small><span id="walletPoints">0</span></span>
-          <button id="authButton" type="button">Keluar</button>
+        <nav class="member-menu" aria-label="Navigasi portal member">
+          <span class="member-menu-label">Menu utama</span>
+          <a class="active" href="#beranda" data-member-nav="beranda"><span class="member-menu-icon">⌂</span><span>Beranda</span></a>
+          <a href="#cari-poin" data-member-nav="cari-poin"><span class="member-menu-icon">◈</span><span>Cari Poin</span></a>
+          <a href="#share" data-member-nav="share"><span class="member-menu-icon">＋</span><span>Share Link</span></a>
+          <a href="#videoku" data-member-nav="videoku"><span class="member-menu-icon">▷</span><span>Videoku</span><b class="member-badge" id="sidebarVideoBadge">0</b></a>
+          <a href="#feedback" data-member-nav="feedback"><span class="member-menu-icon">✎</span><span>Feedback Masuk</span><b class="member-badge muted" id="sidebarFeedbackBadge">0</b></a>
+          <a href="#profil" data-member-nav="profil"><span class="member-menu-icon">◉</span><span>Profil</span></a>
+          <span class="member-menu-label">Website</span>
+          <a href="/"><span class="member-menu-icon">i</span><span>Halaman Penjelasan</span></a>
         </nav>
-      </header>
+        <button class="member-logout" id="authButton" type="button"><span aria-hidden="true">⎋</span> Keluar</button>
+      </aside>
 
-      <main class="layout app-layout" id="beranda">
-        <aside class="left-column">
-          <section class="panel operation-panel">
+      <section class="member-main">
+        <header class="member-page-head">
+          <div>
+            <span class="eyebrow"><i></i> Portal member</span>
+            <h1 id="memberPageTitle">Beranda</h1>
+            <p id="memberPageDescription">Ringkasan poin, video, feedback, dan sesi tampilmu.</p>
+          </div>
+          <button class="member-header-profile" id="memberHeaderProfile" type="button" title="Buka profil">
+            <span class="member-header-avatar" id="memberHeaderAvatar">T</span>
+            <span class="member-header-identity"><strong id="memberHeaderName">Member TemanKlip</strong><small><b id="walletPoints">0</b> poin tersedia</small></span>
+            <b aria-hidden="true">›</b>
+          </button>
+        </header>
+
+        <section class="member-panel active" id="beranda" data-member-panel="beranda">
+          <section class="panel operation-panel member-hero">
             <span class="eyebrow">Halaman operasi member</span>
-            <h1 id="greetingTitle">Halo, kreator TemanKlip.</h1>
-            <p class="lead">Ini ruang kerjamu setelah login. Scroll feed, beri masukan spesifik untuk mengumpulkan poin, lalu share link videomu agar ditemukan member lain.</p>
+            <h2 id="greetingTitle">Halo, kreator TemanKlip.</h2>
+            <p class="lead">Ini ruang kerjamu setelah login. Cari poin lewat feedback spesifik, lalu pilih sesi untuk menampilkan videomu.</p>
             <div class="announcement" id="announcement">Memuat pengumuman komunitas...</div>
             <div class="operation-actions">
-              <button class="btn btn-primary" id="quickShareButton" type="button">Share link video</button>
-              <a class="btn btn-ghost" href="#feed">Mulai scroll feed</a>
-            </div>
-            <div class="steps compact-steps">
-              <div class="step"><span class="step-num">1</span><div><strong>Scroll dan tonton</strong><p>Pilih platform atau niche yang ingin kamu bantu.</p></div></div>
-              <div class="step"><span class="step-num">2</span><div><strong>Beri feedback spesifik</strong><p>Masukan berkualitas memberi poin dan bonus bila ditandai membantu.</p></div></div>
-              <div class="step"><span class="step-num">3</span><div><strong>Pakai poin untuk tampil</strong><p>Link pertama gratis. Berikutnya memakai poin sesuai aturan komunitas.</p></div></div>
+              <button class="btn btn-primary" type="button" data-member-jump="cari-poin">Cari poin sekarang</button>
+              <button class="btn btn-ghost" id="quickShareButton" type="button">Share link video</button>
             </div>
           </section>
-
+          <div class="member-summary-grid">
+            <button type="button" data-member-jump="profil"><span>Poin tersedia</span><strong id="summaryPoints">0</strong><small>Lihat saldo dan profil</small></button>
+            <button type="button" data-member-jump="videoku"><span>Video aktif/terjadwal</span><strong id="summaryVideos">0</strong><small>Lihat status videomu</small></button>
+            <button type="button" data-member-jump="feedback"><span>Feedback masuk</span><strong id="summaryFeedback">0</strong><small>Masukan untuk videomu</small></button>
+            <button type="button" data-member-jump="share"><span>Sesi tersedia</span><strong id="summarySessions">0</strong><small>Pilih jam tampil berikutnya</small></button>
+          </div>
           <section class="panel">
-            <h2 class="filter-title">Jelajahi feed</h2>
+            <div class="section-head"><h2>Alur TemanKlip</h2><span>Tiga langkah</span></div>
+            <div class="steps member-steps">
+              <div class="step"><span class="step-num">1</span><div><strong>Cari poin</strong><p>Scroll feed dan beri feedback spesifik ke video kreator lain.</p></div></div>
+              <div class="step"><span class="step-num">2</span><div><strong>Pilih sesi</strong><p>Tentukan jam tampil dan periksa sisa kuota sesi.</p></div></div>
+              <div class="step"><span class="step-num">3</span><div><strong>Terima feedback</strong><p>Video tampil otomatis pada sesinya dan masukan masuk ke tab Feedback.</p></div></div>
+            </div>
+          </section>
+        </section>
+
+        <section class="member-panel" id="cari-poin" data-member-panel="cari-poin">
+          <section class="panel member-filter-panel">
+            <div>
+              <h2 class="filter-title">Cari poin dari feedback berkualitas</h2>
+              <p class="muted small">Pilih platform atau niche, tonton videonya, lalu beri masukan spesifik. Feed mengutamakan video yang belum banyak menerima feedback.</p>
+            </div>
             <div class="filters" id="platformFilters">
               <button class="chip active" data-platform="all" type="button">Semua</button>
               <button class="chip" data-platform="tiktok" type="button">TikTok</button>
@@ -63,52 +91,96 @@ export const prerender = false;
               <button class="chip" data-platform="facebook" type="button">Facebook</button>
               <button class="chip" data-platform="shopee" type="button">Shopee Video</button>
             </div>
-            <select class="select" id="nicheFilter" aria-label="Filter niche">
-              <option value="all">Semua niche</option>
-              <option>Umum</option><option>Edukasi</option><option>Tutorial</option><option>Affiliate</option>
-              <option>Kuliner</option><option>Komedi</option><option>Gaming</option><option>Musik</option>
-              <option>Bisnis</option><option>Komunitas</option><option>Teknologi</option><option>Lifestyle</option>
-            </select>
-            <p class="muted small">Feed mengutamakan video yang belum banyak menerima feedback, supaya giliran kreator lebih adil.</p>
+            <div class="member-filter-actions">
+              <select class="select" id="nicheFilter" aria-label="Filter niche">
+                <option value="all">Semua niche</option>
+                <option>Umum</option><option>Edukasi</option><option>Tutorial</option><option>Affiliate</option>
+                <option>Kuliner</option><option>Komedi</option><option>Gaming</option><option>Musik</option>
+                <option>Bisnis</option><option>Komunitas</option><option>Teknologi</option><option>Lifestyle</option>
+              </select>
+              <button class="btn btn-ghost" id="refreshButton" type="button">Muat ulang feed</button>
+            </div>
           </section>
-        </aside>
-
-        <section class="feed-wrap" id="feed">
-          <div class="feed-head">
-            <strong>Feed TemanKlip</strong>
-            <span id="feedCount">Memuat video...</span>
-          </div>
-          <div class="feed" id="feedList" aria-live="polite"></div>
+          <section class="feed-wrap member-feed-wrap" id="feed">
+            <div class="feed-head">
+              <strong>Feed TemanKlip</strong>
+              <span id="feedCount">Memuat video...</span>
+            </div>
+            <div class="feed" id="feedList" aria-live="polite"></div>
+          </section>
         </section>
 
-        <aside class="right-column">
+        <section class="member-panel" id="share" data-member-panel="share">
+          <div class="member-share-layout">
+            <section class="panel member-share-card">
+              <span class="eyebrow">Share link video</span>
+              <h2>Tampilkan videomu di sesi pilihan.</h2>
+              <p id="shareHint">Tempel link videomu. Sistem akan mengenali platformnya secara otomatis.</p>
+              <form class="form" id="shareForm">
+                <div class="field"><label for="shareUrl">Link video</label><input id="shareUrl" type="url" placeholder="https://www.tiktok.com/@username/video/..." required /><small>TikTok, YouTube Shorts, Facebook Reels, atau Shopee Video.</small></div>
+                <div class="field"><label for="shareTitle">Judul yang jelas</label><input id="shareTitle" maxlength="140" placeholder="Contoh: Review jujur lampu belajar lipat untuk anak kos" required /></div>
+                <div class="field"><label for="shareNiche">Niche</label>
+                  <select id="shareNiche"><option>Umum</option><option>Edukasi</option><option>Tutorial</option><option>Affiliate</option><option>Kuliner</option><option>Komedi</option><option>Gaming</option><option>Musik</option><option>Bisnis</option><option>Komunitas</option><option>Teknologi</option><option>Lifestyle</option></select>
+                </div>
+                <div class="field">
+                  <label>Pilih sesi tampil</label>
+                  <div class="share-session-list" id="shareSessionList"></div>
+                  <small>Jam memakai WIB. Sesi yang sudah lewat otomatis ditawarkan untuk besok.</small>
+                </div>
+                <button class="btn btn-coral btn-block" type="submit">Masukkan ke sesi</button>
+              </form>
+            </section>
+            <aside class="panel member-share-guide">
+              <h2>Sebelum share</h2>
+              <div class="steps compact-steps">
+                <div class="step"><span class="step-num">1</span><div><strong>Lengkapi profil</strong><p>Platform, niche, dan link akun video wajib lengkap.</p></div></div>
+                <div class="step"><span class="step-num">2</span><div><strong>Periksa kuota</strong><p>Sesi penuh tidak dapat dipilih.</p></div></div>
+                <div class="step"><span class="step-num">3</span><div><strong>Tunggu jam tampil</strong><p>Status video dapat dipantau dari tab Videoku.</p></div></div>
+              </div>
+              <button class="btn btn-ghost btn-block" type="button" data-member-jump="videoku">Lihat Videoku</button>
+            </aside>
+          </div>
+        </section>
+
+        <section class="member-panel" id="videoku" data-member-panel="videoku">
           <section class="panel">
-            <div id="profileBox"></div>
-            <div class="balance-box">
-              <span>Poin tersedia</span>
-              <strong id="balanceValue">0</strong>
-              <div class="progress"><i id="balanceProgress" style="width:0%"></i></div>
-              <p id="balanceHint">Masuk untuk mulai mengumpulkan poin.</p>
-            </div>
-            <div class="action-stack">
-              <button class="btn btn-coral btn-block" id="shareButton" type="button">Share link video</button>
-              <button class="btn btn-ghost btn-block" id="refreshButton" type="button">Muat ulang feed</button>
-            </div>
+            <div class="section-head"><h2>Videoku</h2><span id="myPostCount">0 aktif/terjadwal</span></div>
+            <p class="muted">Pantau video yang sedang tampil, menunggu sesi, atau sudah selesai.</p>
+            <div class="mini-list member-list-grid" id="myPosts"></div>
           </section>
+        </section>
 
-          <section class="panel" id="videoku">
-            <div class="section-head"><h2>Videoku</h2><span id="myPostCount">0 aktif</span></div>
-            <div class="mini-list" id="myPosts"></div>
-          </section>
-
-          <section class="panel" id="feedback">
+        <section class="member-panel" id="feedback" data-member-panel="feedback">
+          <section class="panel">
             <div class="section-head"><h2>Feedback masuk</h2><span>Untuk videomu</span></div>
-            <div class="mini-list" id="feedbackReceived"></div>
+            <p class="muted">Tandai masukan yang sangat membantu agar pemberi feedback mendapat bonus poin.</p>
+            <div class="mini-list member-list-grid" id="feedbackReceived"></div>
           </section>
-        </aside>
-      </main>
-    </div>
+        </section>
 
+        <section class="member-panel" id="profil" data-member-panel="profil">
+          <div class="member-profile-layout">
+            <section class="panel">
+              <div class="section-head"><h2>Profil member</h2><span>Identitas akun</span></div>
+              <div id="profileBox"></div>
+            </section>
+            <section class="panel">
+              <div class="section-head"><h2>Poin saya</h2><span>Saldo TemanKlip</span></div>
+              <div class="balance-box member-balance-box">
+                <span>Poin tersedia</span>
+                <strong id="balanceValue">0</strong>
+                <div class="progress"><i id="balanceProgress" style="width:0%"></i></div>
+                <p id="balanceHint">Masuk untuk mulai mengumpulkan poin.</p>
+              </div>
+              <div class="action-stack">
+                <button class="btn btn-primary btn-block" type="button" data-member-jump="cari-poin">Cari poin</button>
+                <button class="btn btn-coral btn-block" id="shareButton" type="button">Share link video</button>
+              </div>
+            </section>
+          </div>
+        </section>
+      </section>
+    </div>
 
     <div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true">
       <div class="modal">
@@ -141,23 +213,6 @@ export const prerender = false;
             <small>Link ini membantu member lain mengenali akun dan niche videomu.</small>
           </div>
           <button class="btn btn-primary btn-block" id="profileSaveButton" type="submit">Simpan profil</button>
-        </form>
-      </div>
-    </div>
-
-    <div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true">
-      <div class="modal">
-        <div class="modal-head">
-          <div><h2>Share link video</h2><p id="shareHint">Tempel link videomu. Sistem akan mengenali platformnya secara otomatis.</p></div>
-          <button class="close-btn" data-close="shareModal" type="button" aria-label="Tutup">×</button>
-        </div>
-        <form class="form" id="shareForm">
-          <div class="field"><label for="shareUrl">Link video</label><input id="shareUrl" type="url" placeholder="https://www.tiktok.com/@username/video/..." required /><small>TikTok, YouTube Shorts, Facebook Reels, atau Shopee Video.</small></div>
-          <div class="field"><label for="shareTitle">Judul yang jelas</label><input id="shareTitle" maxlength="140" placeholder="Contoh: Review jujur lampu belajar lipat untuk anak kos" required /></div>
-          <div class="field"><label for="shareNiche">Niche</label>
-            <select id="shareNiche"><option>Umum</option><option>Edukasi</option><option>Tutorial</option><option>Affiliate</option><option>Kuliner</option><option>Komedi</option><option>Gaming</option><option>Musik</option><option>Bisnis</option><option>Komunitas</option><option>Teknologi</option><option>Lifestyle</option></select>
-          </div>
-          <button class="btn btn-coral btn-block" type="submit">Masukkan ke feed</button>
         </form>
       </div>
     </div>
@@ -199,13 +254,29 @@ export const prerender = false;
       </div>
     </div>
 
-    <nav class="mobile-dock" aria-label="Navigasi bawah portal member">
-      <a href="#beranda"><span>⌂</span>Beranda</a>
-      <a href="#feed"><span>▦</span>Feed</a>
-      <button id="dockShareButton" type="button"><span>＋</span>Share</button>
-      <a href="#videoku"><span>▷</span>Videoku</a>
-      <a href="#feedback"><span>✎</span>Feedback</a>
+    <nav class="member-bottom-nav hidden" id="memberBottomNav" aria-label="Navigasi bawah portal member">
+      <a class="active" href="#beranda" data-member-nav="beranda"><span>⌂</span><small>Beranda</small></a>
+      <a href="#cari-poin" data-member-nav="cari-poin"><span>◈</span><small>Cari Poin</small></a>
+      <a class="member-bottom-share" href="#share" data-member-nav="share"><span>＋</span><small>Share</small></a>
+      <a href="#videoku" data-member-nav="videoku"><span>▷</span><small>Videoku</small><b id="bottomVideoBadge">0</b></a>
+      <button id="memberBottomMenuButton" type="button" aria-label="Buka menu lainnya" aria-expanded="false"><span>▦</span><small>Menu</small><b id="bottomFeedbackBadge">0</b></button>
     </nav>
+
+    <div class="member-menu-sheet-backdrop hidden" id="memberMenuSheet">
+      <section class="member-menu-sheet" role="dialog" aria-modal="true" aria-label="Menu member lainnya">
+        <div class="member-menu-sheet-handle" aria-hidden="true"></div>
+        <div class="member-menu-sheet-head">
+          <div><strong>Menu member</strong><span>Bagian lainnya</span></div>
+          <button id="memberMenuSheetClose" type="button" aria-label="Tutup menu">×</button>
+        </div>
+        <div class="member-menu-sheet-grid">
+          <a href="#feedback" data-member-nav="feedback"><span>✎</span><strong>Feedback Masuk</strong><small>Masukan untuk videomu</small><b id="sheetFeedbackBadge">0</b></a>
+          <a href="#profil" data-member-nav="profil"><span>◉</span><strong>Profil & Poin</strong><small>Identitas dan saldo poin</small></a>
+          <a href="/"><span>i</span><strong>Halaman Penjelasan</strong><small>Fungsi dan alur TemanKlip</small></a>
+        </div>
+        <button class="member-menu-sheet-logout" id="memberMenuSheetLogout" type="button">⎋ Keluar</button>
+      </section>
+    </div>
 
     <div class="toast" id="toast" role="status"></div>
 
@@ -219,6 +290,7 @@ export const prerender = false;
         platform: 'all',
         niche: 'all',
         aspect: 'Hook',
+        sessions: [],
       };
 
       const $ = (id) => document.getElementById(id);
@@ -274,6 +346,20 @@ export const prerender = false;
         $('profileUrl').value = state.user.social_profile_url || '';
         openModal('profileModal');
       }
+      function renderShareSessions() {
+        const sessions = state.sessions || [];
+        $('shareSessionList').innerHTML = sessions.length ? sessions.map((session, index) => {
+          const full = session.remaining <= 0;
+          return `<label class="share-session-option ${full ? 'is-full' : ''}">
+            <input type="radio" name="shareSession" value="${escapeHtml(session.id)}" ${index === sessions.findIndex((item) => item.remaining > 0) ? 'checked' : ''} ${full ? 'disabled' : ''} />
+            <span class="share-session-main">
+              <strong>${escapeHtml(session.name)} · ${escapeHtml(session.start_time)}–${escapeHtml(session.end_time)} WIB</strong>
+              <small>${escapeHtml(session.date_label)} · ${session.state === 'running' ? 'Sedang berjalan, langsung tampil' : 'Terjadwal otomatis'}</small>
+            </span>
+            <span class="share-session-quota">${full ? 'Penuh' : `Sisa ${session.remaining}/${session.quota}`}</span>
+          </label>`;
+        }).join('') : '<p class="muted small">Tidak ada sesi aktif. Link akan langsung masuk feed.</p>';
+      }
       function openShareModal() {
         if (!requireAuth()) return;
         if (!profileComplete()) {
@@ -282,17 +368,25 @@ export const prerender = false;
           return;
         }
         $('shareNiche').value = state.user.niche || 'Umum';
-        openModal('shareModal');
+        renderShareSessions();
+        showMemberTab('share');
       }
 
       function renderProfile(data) {
         state.user = data.user;
         state.balance = data.balance || 0;
         state.settings = data.settings;
+        state.sessions = data.sessions || [];
+        renderShareSessions();
         $('walletPoints').textContent = state.balance;
         $('balanceValue').textContent = state.balance;
+        $('summaryPoints').textContent = state.balance;
+        $('summarySessions').textContent = (state.sessions || []).filter((session) => session.remaining > 0).length;
+        $('memberHeaderName').textContent = state.user?.display_name || 'Member TemanKlip';
+        $('memberHeaderAvatar').innerHTML = state.user?.avatar_url
+          ? `<img src="${escapeHtml(state.user.avatar_url)}" alt="" referrerpolicy="no-referrer" />`
+          : escapeHtml((state.user?.display_name || 'T').slice(0, 1).toUpperCase());
         $('announcement').textContent = data.settings?.announcement || '';
-        $('authButton').textContent = 'Keluar';
         if (state.user) $('greetingTitle').textContent = `Halo, ${state.user.display_name}.`;
 
         const cost = data.settings?.post_cost || 50;
@@ -303,7 +397,7 @@ export const prerender = false;
             ? `Poinmu cukup untuk share link berikutnya (${cost} poin).`
             : `Butuh ${cost - state.balance} poin lagi untuk share link berikutnya. Feedback berkualitas memberi ${data.settings.feedback_points} poin.`
           : 'Masuk untuk mulai mengumpulkan poin.';
-        $('shareHint').textContent = `Link pertama gratis. Link berikutnya memakai ${cost} poin dan tampil ${data.settings?.post_duration_hours || 48} jam. Video yang sama boleh dimasukkan lagi tanpa cooldown.`;
+        $('shareHint').textContent = `Link pertama gratis. Link berikutnya memakai ${cost} poin. Pilih sesi tampil dan kuotanya; video yang sama boleh dimasukkan lagi tanpa cooldown.`;
 
         if (state.user) {
           const complete = profileComplete();
@@ -326,15 +420,22 @@ export const prerender = false;
         }
 
         const myPosts = data.my_posts || [];
-        const active = myPosts.filter((post) => post.status === 'active' && new Date(post.expires_at) > new Date());
-        $('myPostCount').textContent = `${active.length} aktif`;
+        const active = myPosts.filter((post) => (post.status === 'active' && new Date(post.expires_at) > new Date()) || post.status === 'scheduled');
+        $('myPostCount').textContent = `${active.length} aktif/terjadwal`;
+        $('summaryVideos').textContent = active.length;
+        $('sidebarVideoBadge').textContent = active.length;
+        $('bottomVideoBadge').textContent = active.length;
         $('myPosts').innerHTML = myPosts.length ? myPosts.slice(0, 5).map((post) => `
           <article class="mini-item">
             <strong>${escapeHtml(post.title)}</strong>
-            <p>${escapeHtml(platformNames[post.platform] || post.platform)} · ${escapeHtml(post.niche)} · ${post.feedback_count || 0} feedback · status ${escapeHtml(post.status)}</p>
+            <p>${escapeHtml(platformNames[post.platform] || post.platform)} · ${escapeHtml(post.niche)} · ${post.feedback_count || 0} feedback · ${escapeHtml({active:'Aktif',scheduled:'Terjadwal',hidden:'Disembunyikan',removed:'Dihapus',expired:'Selesai'}[post.status] || post.status)}${post.session_name ? ` · ${escapeHtml(post.session_name)} ${escapeHtml(post.session_date || '')}` : ''}</p>
           </article>`).join('') : '<p class="muted small">Belum ada video. Share link pertamamu gratis.</p>';
 
         const feedback = data.feedback_received || [];
+        $('summaryFeedback').textContent = feedback.length;
+        $('sidebarFeedbackBadge').textContent = feedback.length;
+        $('bottomFeedbackBadge').textContent = feedback.length;
+        $('sheetFeedbackBadge').textContent = feedback.length;
         $('feedbackReceived').innerHTML = feedback.length ? feedback.slice(0, 6).map((item) => `
           <article class="mini-item">
             <strong>${escapeHtml(item.aspect)} · dari ${escapeHtml(item.from_name)}</strong>
@@ -386,6 +487,7 @@ export const prerender = false;
                 <span>${escapeHtml(post.niche)}</span>
                 <span>${post.feedback_count || 0} feedback</span>
                 <span>${post.is_mine ? 'Videomu' : 'Kreator TemanKlip'}</span>
+                ${post.session_name ? `<span>${escapeHtml(post.session_name)}</span>` : ''}
               </div>
             </div>
           </article>`).join('');
@@ -451,6 +553,8 @@ export const prerender = false;
           }
           $('appLoading').classList.add('hidden');
           $('appShell').classList.remove('hidden');
+          $('memberBottomNav').classList.remove('hidden');
+          showMemberTab(window.location.hash.replace('#', '') || 'beranda', false);
           await loadFeed();
         } catch (error) {
           $('feedList').innerHTML = `<div class="empty-feed"><div><h2>Database belum terhubung</h2><p>${escapeHtml(error.message)} Periksa TURSO_DATABASE_URL dan TURSO_AUTH_TOKEN di environment Cloudflare.</p></div></div>`;
@@ -475,9 +579,7 @@ export const prerender = false;
       $('refreshButton').addEventListener('click', refreshAll);
       $('shareButton').addEventListener('click', () => openShareModal());
       $('quickShareButton').addEventListener('click', () => openShareModal());
-      $('navShareButton').addEventListener('click', () => openShareModal());
-      $('dockShareButton').addEventListener('click', () => openShareModal());
-      $('navProfileButton').addEventListener('click', openProfileModal);
+      $('memberHeaderProfile').addEventListener('click', () => showMemberTab('profil'));
       $('profileForm').addEventListener('submit', async (event) => {
         event.preventDefault();
         const button = $('profileSaveButton');
@@ -499,22 +601,25 @@ export const prerender = false;
           button.textContent = 'Simpan profil';
         }
       });
-      $('authButton').addEventListener('click', async () => {
+      async function logoutMember() {
         try {
           await api('/api/auth/logout', { method: 'POST', body: '{}' });
         } finally {
           window.location.href = '/';
         }
-      });
+      }
+      $('authButton').addEventListener('click', logoutMember);
+      $('memberMenuSheetLogout').addEventListener('click', logoutMember);
 
       $('shareForm').addEventListener('submit', async (event) => {
         event.preventDefault();
         try {
           const data = await api('/api/posts', { method: 'POST', body: JSON.stringify({
             url: $('shareUrl').value, title: $('shareTitle').value, niche: $('shareNiche').value,
+            session_id: document.querySelector('input[name="shareSession"]:checked')?.value || '',
           })});
-          event.target.reset(); closeModal('shareModal'); toast(data.message); await refreshAll();
-          document.querySelector('.feed-wrap')?.scrollIntoView({ behavior: 'smooth' });
+          event.target.reset(); toast(data.message); await refreshAll();
+          showMemberTab(data.status === 'scheduled' ? 'videoku' : 'cari-poin');
         } catch (error) { toast(error.message, true); }
       });
       $('aspectGrid').addEventListener('click', (event) => {
@@ -544,6 +649,62 @@ export const prerender = false;
           event.target.reset(); closeModal('reportModal'); toast(data.message); await loadFeed();
         } catch (error) { toast(error.message, true); }
       });
+
+      const memberNavLinks = [...document.querySelectorAll('[data-member-nav]')];
+      const memberPanels = [...document.querySelectorAll('[data-member-panel]')];
+      const memberTabMeta = {
+        beranda: ['Beranda', 'Ringkasan poin, video, feedback, dan sesi tampilmu.'],
+        'cari-poin': ['Cari Poin', 'Scroll feed dan beri feedback spesifik untuk mengumpulkan poin.'],
+        share: ['Share Link', 'Pilih sesi tampil dan masukkan link videomu ke kuota sesi.'],
+        videoku: ['Videoku', 'Pantau video aktif, terjadwal, dan yang sudah selesai.'],
+        feedback: ['Feedback Masuk', 'Baca masukan member lain untuk videomu.'],
+        profil: ['Profil & Poin', 'Kelola identitas akun dan lihat saldo poinmu.'],
+      };
+      function closeMemberMenuSheet() {
+        $('memberMenuSheet').classList.add('hidden');
+        $('memberBottomMenuButton').setAttribute('aria-expanded', 'false');
+      }
+      function showMemberTab(id, updateHash = true) {
+        if (!memberTabMeta[id]) id = 'beranda';
+        if (id === 'share' && state.user && !profileComplete()) {
+          toast('Lengkapi platform, niche, dan link profil dulu sebelum share link video.');
+          openProfileModal();
+          id = 'profil';
+        }
+        memberNavLinks.forEach((link) => {
+          const active = link.dataset.memberNav === id;
+          link.classList.toggle('active', active);
+          link.setAttribute('aria-current', active ? 'page' : 'false');
+        });
+        memberPanels.forEach((panel) => panel.classList.toggle('active', panel.dataset.memberPanel === id));
+        $('memberBottomMenuButton').classList.toggle('active', ['feedback', 'profil'].includes(id));
+        const [title, description] = memberTabMeta[id];
+        $('memberPageTitle').textContent = title;
+        $('memberPageDescription').textContent = description;
+        $('memberHeaderProfile').classList.toggle('active', id === 'profil');
+        if (updateHash && window.location.hash !== `#${id}`) {
+          window.history.replaceState({}, '', `#${id}`);
+        }
+        closeMemberMenuSheet();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+      memberNavLinks.forEach((link) => link.addEventListener('click', (event) => {
+        event.preventDefault();
+        showMemberTab(link.dataset.memberNav);
+      }));
+      document.querySelectorAll('[data-member-jump]').forEach((button) => {
+        button.addEventListener('click', () => showMemberTab(button.dataset.memberJump));
+      });
+      $('memberBottomMenuButton').addEventListener('click', () => {
+        const opening = $('memberMenuSheet').classList.contains('hidden');
+        $('memberMenuSheet').classList.toggle('hidden', !opening);
+        $('memberBottomMenuButton').setAttribute('aria-expanded', String(opening));
+      });
+      $('memberMenuSheetClose').addEventListener('click', closeMemberMenuSheet);
+      $('memberMenuSheet').addEventListener('click', (event) => {
+        if (event.target === $('memberMenuSheet')) closeMemberMenuSheet();
+      });
+      window.addEventListener('hashchange', () => showMemberTab(window.location.hash.replace('#', '') || 'beranda', false));
 
       refreshAll();
     </script>

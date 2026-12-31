@@ -26,7 +26,8 @@ Fitur utama:
 - Batas feedback harian dan batas poin dari kreator yang sama.
 - Ledger poin di database.
 - Laporan video dan penyembunyian otomatis setelah 3 laporan terbuka.
-- Panel admin untuk pengaturan poin, moderasi postingan, laporan, dan status pengguna.
+- Panel admin untuk pengaturan poin, kelola sesi tampil, moderasi postingan, laporan, dan status pengguna.
+- Sesi tampil berulang setiap hari (WIB): admin mengatur nama, jam mulai, jam selesai, kuota, dan status aktif. Member memilih sesi saat share link; postingan terjadwal otomatis tampil pada jam mulai, berhenti pada jam selesai, dan sesi penuh tidak dapat dipilih. Default awal: Sesi 1 09.00–11.00 kuota 20, Sesi 2 13.00–15.00 kuota 20, Sesi 3 19.00–21.00 kuota 30.
 - Embed resmi YouTube/TikTok/Facebook bila tersedia; Shopee memakai tombol buka asli.
 
 ## Environment variable
@@ -123,7 +124,7 @@ npm run build
 npx wrangler deploy
 npx wrangler secret put TURSO_DATABASE_URL
 npx wrangler secret put TURSO_AUTH_TOKEN
-npx wrangler secret put ADMIN_PASSWORD
+npx cf deploy --secrets-file .secrets
 npx wrangler secret put SESSION_SECRET
 npx wrangler secret put GOOGLE_CLIENT_ID
 npx wrangler secret put GOOGLE_CLIENT_SECRET
@@ -152,3 +153,23 @@ Setelah secret ditambahkan, deploy ulang bila Cloudflare memintanya.
 - Poin dicatat sebagai ledger, bukan angka saldo yang bisa diubah browser.
 - Aktivitas di aplikasi eksternal tidak dijadikan dasar poin karena tidak bisa diverifikasi secara andal.
 - Untuk skala lebih besar, tambahkan Turnstile, verifikasi email, dan rate limit Cloudflare.
+
+### Profil dan password admin
+
+Tab **Profil Admin** di `/admin` dapat mengubah nama, jabatan/peran, email, WhatsApp, bio, dan foto profil. Foto dikecilkan otomatis menjadi persegi 512×512 sebelum disimpan di Turso.
+
+Password admin juga dapat diganti dari tab tersebut dengan memasukkan password saat ini. Setelah diganti, password hash di Turso menggantikan `ADMIN_PASSWORD` dari environment untuk login berikutnya. Jika password baru lupa, pemilik database dapat menghapus setting `admin_password_hash` dan `admin_password_version` dari tabel `settings` di Turso agar login kembali memakai `ADMIN_PASSWORD`.
+
+
+### Deploy ke Cloudflare Workers
+
+TemanKlip memakai `@astrojs/cloudflare` v15, jadi deploy-nya ke **Cloudflare Workers**, bukan Cloudflare Pages. Adapter ini tidak menghasilkan folder `dist`; hasil build berada di `.cloudflare/output/v1`. Karena itu, project Pages yang mencari output directory `dist` akan gagal dengan pesan `Output directory "dist" not found`.
+
+Pengaturan Workers Builds dari GitHub:
+
+- Build command: `npm run build`
+- Deploy command: `npx cf deploy --prebuilt`
+- Root directory: kosong / `/`
+- Jangan isi output directory `dist` seperti Pages.
+
+Secret production yang wajib diatur di Cloudflare Worker: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `ADMIN_PASSWORD`, dan `SESSION_SECRET`. Secret Google/Resend hanya diperlukan bila login Google/OTP diaktifkan lagi.

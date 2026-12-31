@@ -22,6 +22,7 @@ const schema = [
   "CREATE TABLE IF NOT EXISTS users (\n      id TEXT PRIMARY KEY,\n      username TEXT NOT NULL UNIQUE COLLATE NOCASE,\n      display_name TEXT NOT NULL,\n      niche TEXT NOT NULL DEFAULT 'Umum',\n      password_hash TEXT NOT NULL,\n      role TEXT NOT NULL DEFAULT 'user',\n      status TEXT NOT NULL DEFAULT 'active',\n      created_at TEXT NOT NULL,\n      last_login_at TEXT\n    )",
   "CREATE TABLE IF NOT EXISTS sessions (\n      token_hash TEXT PRIMARY KEY,\n      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n      expires_at TEXT NOT NULL,\n      created_at TEXT NOT NULL\n    )",
   "CREATE TABLE IF NOT EXISTS posts (\n      id TEXT PRIMARY KEY,\n      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n      platform TEXT NOT NULL,\n      url TEXT NOT NULL,\n      normalized_url TEXT NOT NULL,\n      video_id TEXT NOT NULL,\n      title TEXT NOT NULL,\n      niche TEXT NOT NULL DEFAULT 'Umum',\n      status TEXT NOT NULL DEFAULT 'active',\n      is_demo INTEGER NOT NULL DEFAULT 0,\n      created_at TEXT NOT NULL,\n      expires_at TEXT NOT NULL\n    )",
+  "CREATE TABLE IF NOT EXISTS display_sessions (\n      id TEXT PRIMARY KEY,\n      name TEXT NOT NULL,\n      start_time TEXT NOT NULL,\n      end_time TEXT NOT NULL,\n      quota INTEGER NOT NULL DEFAULT 20,\n      is_active INTEGER NOT NULL DEFAULT 1,\n      created_at TEXT NOT NULL,\n      updated_at TEXT NOT NULL\n    )",
   "DROP INDEX IF EXISTS posts_active_video_unique",
   "CREATE INDEX IF NOT EXISTS posts_feed_idx ON posts(status, expires_at, created_at DESC)",
   "CREATE TABLE IF NOT EXISTS feedback (\n      id TEXT PRIMARY KEY,\n      post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,\n      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n      aspect TEXT NOT NULL,\n      body TEXT NOT NULL,\n      normalized_body TEXT NOT NULL,\n      helpful INTEGER NOT NULL DEFAULT 0,\n      points_awarded INTEGER NOT NULL DEFAULT 0,\n      created_at TEXT NOT NULL,\n      UNIQUE(post_id, user_id)\n    )",
@@ -69,7 +70,19 @@ try {
   for (const [column, statement] of Object.entries(userMigrations)) {
     if (!existingColumns.has(column)) await db.execute(statement);
   }
+  const postColumns = await db.execute('PRAGMA table_info(posts)');
+  const existingPostColumns = new Set(postColumns.rows.map((row) => String(row.name)));
+  const postMigrations = {
+    display_session_id: 'ALTER TABLE posts ADD COLUMN display_session_id TEXT',
+    session_date: 'ALTER TABLE posts ADD COLUMN session_date TEXT',
+    scheduled_start_at: 'ALTER TABLE posts ADD COLUMN scheduled_start_at TEXT',
+    scheduled_end_at: 'ALTER TABLE posts ADD COLUMN scheduled_end_at TEXT',
+  };
+  for (const [column, statement] of Object.entries(postMigrations)) {
+    if (!existingPostColumns.has(column)) await db.execute(statement);
+  }
   await db.batch([
+    'CREATE INDEX IF NOT EXISTS posts_session_idx ON posts(display_session_id, session_date, status)',
     'CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users(email) WHERE email IS NOT NULL',
     'CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_unique ON users(google_sub) WHERE google_sub IS NOT NULL',
   ], 'write');
@@ -79,6 +92,14 @@ try {
       sql: 'INSERT OR IGNORE INTO settings(key, value, updated_at) VALUES (?, ?, ?)',
       args: [key, value, now],
     });
+  }
+  const sessionCount = await db.execute('SELECT COUNT(*) AS total FROM display_sessions');
+  if (Number(sessionCount.rows[0]?.total ?? 0) === 0) {
+    await db.batch([
+      { sql: "INSERT OR IGNORE INTO display_sessions(id, name, start_time, end_time, quota, is_active, created_at, updated_at) VALUES ('session-1', 'Sesi 1', '09:00', '11:00', 20, 1, ?, ?)", args: [now, now] },
+      { sql: "INSERT OR IGNORE INTO display_sessions(id, name, start_time, end_time, quota, is_active, created_at, updated_at) VALUES ('session-2', 'Sesi 2', '13:00', '15:00', 20, 1, ?, ?)", args: [now, now] },
+      { sql: "INSERT OR IGNORE INTO display_sessions(id, name, start_time, end_time, quota, is_active, created_at, updated_at) VALUES ('session-3', 'Sesi 3', '19:00', '21:00', 30, 1, ?, ?)", args: [now, now] },
+    ], 'write');
   }
   const tables = await db.execute(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",

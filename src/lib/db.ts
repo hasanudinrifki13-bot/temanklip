@@ -37,6 +37,31 @@ export interface Post {
   feedback_count: number;
   created_at: string;
   expires_at: string;
+  display_session_id?: string | null;
+  session_date?: string | null;
+  scheduled_start_at?: string | null;
+  scheduled_end_at?: string | null;
+}
+
+export interface DisplaySession {
+  id: string;
+  name: string;
+  start_time: string;
+  end_time: string;
+  quota: number;
+  is_active: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DisplaySessionOption extends DisplaySession {
+  session_date: string;
+  starts_at: string;
+  ends_at: string;
+  booked: number;
+  remaining: number;
+  state: 'running' | 'upcoming';
+  date_label: string;
 }
 
 export interface Settings {
@@ -153,6 +178,16 @@ async function initialize(db: Client) {
     )`,
     `DROP INDEX IF EXISTS posts_active_video_unique`,
     `CREATE INDEX IF NOT EXISTS posts_feed_idx ON posts(status, expires_at, created_at DESC)`,
+    `CREATE TABLE IF NOT EXISTS display_sessions (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      start_time TEXT NOT NULL,
+      end_time TEXT NOT NULL,
+      quota INTEGER NOT NULL DEFAULT 20,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`,
     `CREATE TABLE IF NOT EXISTS feedback (
       id TEXT PRIMARY KEY,
       post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
@@ -235,7 +270,19 @@ async function initialize(db: Client) {
   for (const [column, statement] of Object.entries(userMigrations)) {
     if (!existingColumns.has(column)) await db.execute(statement);
   }
+  const postColumns = await db.execute('PRAGMA table_info(posts)');
+  const existingPostColumns = new Set(postColumns.rows.map((row) => String(row.name)));
+  const postMigrations: Record<string, string> = {
+    display_session_id: 'ALTER TABLE posts ADD COLUMN display_session_id TEXT',
+    session_date: 'ALTER TABLE posts ADD COLUMN session_date TEXT',
+    scheduled_start_at: 'ALTER TABLE posts ADD COLUMN scheduled_start_at TEXT',
+    scheduled_end_at: 'ALTER TABLE posts ADD COLUMN scheduled_end_at TEXT',
+  };
+  for (const [column, statement] of Object.entries(postMigrations)) {
+    if (!existingPostColumns.has(column)) await db.execute(statement);
+  }
   await db.batch([
+    `CREATE INDEX IF NOT EXISTS posts_session_idx ON posts(display_session_id, session_date, status)`,
     `CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users(email) WHERE email IS NOT NULL`,
     `CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_unique ON users(google_sub) WHERE google_sub IS NOT NULL`,
   ], 'write');
@@ -246,6 +293,18 @@ async function initialize(db: Client) {
       sql: 'INSERT OR IGNORE INTO settings(key, value, updated_at) VALUES (?, ?, ?)',
       args: [key, String(value), now],
     });
+  }
+
+  const sessionCount = await db.execute('SELECT COUNT(*) AS total FROM display_sessions');
+  if (Number(sessionCount.rows[0]?.total ?? 0) === 0) {
+    await db.batch([
+      { sql: `INSERT OR IGNORE INTO display_sessions(id, name, start_time, end_time, quota, is_active, created_at, updated_at)
+              VALUES ('session-1', 'Sesi 1', '09:00', '11:00', 20, 1, ?, ?)`, args: [now, now] },
+      { sql: `INSERT OR IGNORE INTO display_sessions(id, name, start_time, end_time, quota, is_active, created_at, updated_at)
+              VALUES ('session-2', 'Sesi 2', '13:00', '15:00', 20, 1, ?, ?)`, args: [now, now] },
+      { sql: `INSERT OR IGNORE INTO display_sessions(id, name, start_time, end_time, quota, is_active, created_at, updated_at)
+              VALUES ('session-3', 'Sesi 3', '19:00', '21:00', 30, 1, ?, ?)`, args: [now, now] },
+    ], 'write');
   }
 
   const count = await db.execute('SELECT COUNT(*) AS total FROM posts');
@@ -280,6 +339,93 @@ async function initialize(db: Client) {
       },
     ], 'write');
   }
+}
+
+
+const JAKARTA_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+function jakartaDateParts(date = new Date()): { year: number; month: number; day: number } {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date);
+  const value = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  return { year: value('year'), month: value('month'), day: value('day') };
+}
+
+function jakartaDateTimeToUtc(year: number, month: number, day: number, time: string): Date {
+  const [hour, minute] = time.split(':').map(Number);
+  return new Date(Date.UTC(year, month - 1, day, hour, minute) - JAKARTA_OFFSET_MS);
+}
+
+export function nextDisplaySessionOccurrence(session: DisplaySession, now = new Date()) {
+  const today = jakartaDateParts(now);
+  let startsAt = jakartaDateTimeToUtc(today.year, today.month, today.day, session.start_time);
+  let endsAt = jakartaDateTimeToUtc(today.year, today.month, today.day, session.end_time);
+  let date = new Date(Date.UTC(today.year, today.month - 1, today.day));
+  let dateLabel = 'Hari ini';
+  if (now >= endsAt) {
+    date = new Date(date.getTime() + 24 * 60 * 60 * 1000);
+    startsAt = jakartaDateTimeToUtc(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), session.start_time);
+    endsAt = jakartaDateTimeToUtc(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), session.end_time);
+    dateLabel = 'Besok';
+  }
+  return {
+    session_date: date.toISOString().slice(0, 10),
+    starts_at: startsAt.toISOString(),
+    ends_at: endsAt.toISOString(),
+    state: now >= startsAt ? 'running' as const : 'upcoming' as const,
+    date_label: dateLabel,
+  };
+}
+
+export async function refreshScheduledPosts(db: Client, now = new Date()): Promise<void> {
+  const iso = now.toISOString();
+  await db.batch([
+    {
+      sql: `UPDATE posts SET status = 'expired'
+            WHERE display_session_id IS NOT NULL AND status IN ('scheduled', 'active')
+              AND scheduled_end_at IS NOT NULL AND scheduled_end_at <= ?`,
+      args: [iso],
+    },
+    {
+      sql: `UPDATE posts SET status = 'active'
+            WHERE status = 'scheduled' AND scheduled_start_at <= ? AND scheduled_end_at > ?`,
+      args: [iso, iso],
+    },
+  ], 'write');
+}
+
+export async function getDisplaySessionOptions(
+  db: Client,
+  includeInactive = false,
+  now = new Date(),
+): Promise<DisplaySessionOption[]> {
+  await refreshScheduledPosts(db, now);
+  const result = await db.execute(
+    `SELECT * FROM display_sessions ${includeInactive ? '' : 'WHERE is_active = 1'}
+     ORDER BY start_time ASC, name ASC`,
+  );
+  const options: DisplaySessionOption[] = [];
+  for (const row of result.rows) {
+    const session = row as unknown as DisplaySession;
+    const occurrence = nextDisplaySessionOccurrence(session, now);
+    const bookedResult = await db.execute({
+      sql: `SELECT COUNT(*) AS total FROM posts
+            WHERE display_session_id = ? AND session_date = ?
+              AND status IN ('scheduled', 'active') AND is_demo = 0`,
+      args: [session.id, occurrence.session_date],
+    });
+    const booked = Number(bookedResult.rows[0]?.total ?? 0);
+    options.push({
+      ...session,
+      quota: Number(session.quota),
+      is_active: Number(session.is_active),
+      ...occurrence,
+      booked,
+      remaining: Math.max(0, Number(session.quota) - booked),
+    });
+  }
+  return options;
 }
 
 export async function getSettings(db: Client): Promise<Settings> {
