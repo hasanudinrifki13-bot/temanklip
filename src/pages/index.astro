@@ -1,0 +1,241 @@
+---
+import '../styles/global.css';
+export const prerender = false;
+---
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#a63a56" />
+    <meta name="description" content="TemanKlip adalah portal komunitas kreator untuk saling menemukan video, memberi masukan spesifik, mengumpulkan poin, dan menampilkan link video dengan cara yang adil." />
+    <title>TemanKlip — Saling Dukung, Saling Bantu, Tumbuh Konsisten</title>
+    <link rel="icon" href="/logo.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body class="landing-body">
+    <div class="landing-shell">
+      <header class="landing-header">
+        <a class="brand" href="/" aria-label="TemanKlip">
+          <img class="logo" src="/logo.png" alt="Logo TemanKlip" />
+          <span><strong>TemanKlip</strong><span>Saling dukung, tumbuh konsisten</span></span>
+        </a>
+        <nav class="landing-nav" aria-label="Navigasi halaman utama">
+          <a href="#fungsi">Fungsi</a>
+          <a href="#alur">Alur penggunaan</a>
+          <a href="#poin">Sistem poin</a>
+          <a href="#aturan">Aturan</a>
+        </nav>
+        <div class="landing-header-actions">
+          <a class="btn btn-ghost" id="landingLogin" href="/masuk">Masuk</a>
+          <a class="btn btn-primary" id="landingRegister" href="/masuk?mode=daftar">Daftar</a>
+        </div>
+      </header>
+
+      <main>
+        <section class="landing-hero">
+          <div class="hero-copy">
+            <span class="eyebrow">Portal komunitas kreator</span>
+            <h1>Saling dukung, saling bantu, <span class="gradient">tumbuh konsisten bersama.</span></h1>
+            <p class="hero-lead">TemanKlip mempertemukan kreator TikTok, Facebook Reels, YouTube Shorts, dan Shopee Video dalam satu portal. Daftar manual dan tunggu verifikasi admin, beri masukan yang benar-benar membantu, kumpulkan poin, lalu pakai poin itu untuk menampilkan link videomu di feed komunitas.</p>
+            <div class="hero-actions">
+              <a class="btn btn-primary btn-large" id="heroPrimary" href="/masuk?mode=daftar">Mulai sebagai member</a>
+              <a class="btn btn-ghost btn-large" href="#alur">Lihat alur penggunaan</a>
+            </div>
+            <div class="platform-row" aria-label="Platform yang didukung">
+              <span>TikTok</span><span>Facebook Reels</span><span>YouTube Shorts</span><span>Shopee Video</span>
+            </div>
+          </div>
+
+          <div class="hero-preview" aria-label="Gambaran portal TemanKlip setelah login">
+            <div class="preview-topbar">
+              <span class="preview-dot"></span><span class="preview-dot"></span><span class="preview-dot"></span>
+              <strong>Portal Member TemanKlip</strong>
+            </div>
+            <div class="preview-nav">
+              <span class="active">Beranda</span><span>Feed Video</span><span>Share Link</span><span>Feedback</span><span>Profil</span>
+            </div>
+            <div class="preview-grid">
+              <article class="preview-card preview-points">
+                <span>Poin tersedia</span>
+                <strong id="previewWelcomePoints">20</strong>
+                <p>Poin selamat datang untuk member baru.</p>
+                <div class="progress"><i style="width:40%"></i></div>
+              </article>
+              <article class="preview-card preview-feed">
+                <span class="preview-badge">Feed scroll</span>
+                <div class="preview-play">▶</div>
+                <strong>Video kreator tampil satu per satu</strong>
+                <p>Scroll, tonton, lalu beri masukan spesifik.</p>
+              </article>
+              <article class="preview-card">
+                <span class="preview-icon">✦</span>
+                <strong>Feedback berkualitas</strong>
+                <p>Hook, visual, audio, caption, alur, CTA, atau produk.</p>
+              </article>
+              <article class="preview-card">
+                <span class="preview-icon">↗</span>
+                <strong>Share link video</strong>
+                <p>Link pertama gratis, berikutnya memakai poin.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="landing-section" id="fungsi">
+          <div class="section-heading">
+            <span class="eyebrow">Fungsi TemanKlip</span>
+            <h2>Satu portal untuk menemukan video dan bertukar masukan.</h2>
+            <p>Halaman utama ini hanya untuk penjelasan. Semua kegiatan operasional—feed, share link, poin, videoku, dan feedback—baru terbuka setelah kamu masuk sebagai member.</p>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <span class="feature-icon">▦</span>
+              <h3>Feed video scroll</h3>
+              <p>Video member tampil satu per satu seperti feed vertikal, lengkap dengan filter platform dan niche agar mudah menemukan kreator yang relevan.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon">✎</span>
+              <h3>Feedback yang spesifik</h3>
+              <p>Masukan diarahkan ke aspek yang jelas. Komentar generik seperti “mantap kak” atau “done” tidak menghasilkan poin.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon">◆</span>
+              <h3>Poin yang tercatat</h3>
+              <p>Poin berasal dari kontribusi yang bisa diverifikasi di dalam TemanKlip dan dicatat dalam riwayat poin, bukan dari janji like atau follow.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon">↗</span>
+              <h3>Share link lebih adil</h3>
+              <p>Setiap member mendapat kesempatan tampil. Batas link aktif dan batas harian mencegah feed dikuasai satu orang.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon">♡</span>
+              <h3>Bonus masukan membantu</h3>
+              <p>Pemilik video dapat menandai feedback yang sangat membantu. Pemberi masukan menerima bonus poin tambahan.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon">⚑</span>
+              <h3>Verifikasi admin dan moderasi</h3>
+              <p>Admin memeriksa pendaftar sebelum akun aktif. Video bermasalah juga dapat dilaporkan, disembunyikan, dan ditindak admin.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="landing-section flow-section" id="alur">
+          <div class="section-heading">
+            <span class="eyebrow">Alur penggunaan</span>
+            <h2>Dari daftar sampai videomu ditemukan member lain.</h2>
+          </div>
+          <div class="flow-grid">
+            <article class="flow-card">
+              <span class="flow-number">1</span>
+              <h3>Daftar manual, diverifikasi admin</h3>
+              <p>Isi nama, username, email, WhatsApp, dan password. Admin memeriksa data dasar itu lalu menerima atau menolak pendaftaranmu; platform, niche, dan link profil dilengkapi setelah diterima.</p>
+            </article>
+            <article class="flow-card">
+              <span class="flow-number">2</span>
+              <h3>Scroll feed komunitas</h3>
+              <p>Pilih platform atau niche, lalu scroll video member satu per satu. Buka video asli bila ingin melihatnya di platform asal.</p>
+            </article>
+            <article class="flow-card">
+              <span class="flow-number">3</span>
+              <h3>Beri masukan spesifik</h3>
+              <p>Pilih aspek video dan tulis masukan minimal 40 karakter. Feedback yang lolos pemeriksaan memberi poin ke akunmu.</p>
+            </article>
+            <article class="flow-card">
+              <span class="flow-number">4</span>
+              <h3>Share link videomu</h3>
+              <p>Tempel link TikTok, Facebook, YouTube, atau Shopee Video. Sistem mengenali platformnya dan memasukkan video ke feed.</p>
+            </article>
+            <article class="flow-card">
+              <span class="flow-number">5</span>
+              <h3>Terima feedback masuk</h3>
+              <p>Masukan untuk videomu muncul di portal. Tandai yang sangat membantu agar pemberi masukan mendapat bonus.</p>
+            </article>
+            <article class="flow-card">
+              <span class="flow-number">6</span>
+              <h3>Ulangi dengan konsisten</h3>
+              <p>Terus bantu kreator lain untuk mengumpulkan poin. Video yang sama boleh dimasukkan lagi tanpa cooldown, selama batas aktif dan harian belum tercapai.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="landing-section points-section" id="poin">
+          <div class="points-copy">
+            <span class="eyebrow">Sistem poin</span>
+            <h2>Poin didapat dari kontribusi, bukan dari klik kosong.</h2>
+            <p>TemanKlip tidak memberi poin untuk like, follow, komentar, atau share di platform luar karena aktivitas itu tidak bisa diverifikasi dengan adil dari portal ini. Yang dihitung adalah masukan spesifik yang kamu berikan kepada member lain.</p>
+            <div class="announcement" id="landingAnnouncement">Pengumuman komunitas akan tampil di sini setelah terhubung ke database.</div>
+          </div>
+          <div class="points-grid">
+            <article><span>Member baru</span><strong><b id="welcomePoints">20</b> poin</strong><p>Poin selamat datang saat akun dibuat.</p></article>
+            <article><span>Feedback spesifik</span><strong>+<b id="feedbackPoints">10</b> poin</strong><p>Untuk masukan yang memenuhi aturan kualitas.</p></article>
+            <article><span>Ditandai membantu</span><strong>+<b id="helpfulBonus">5</b> poin</strong><p>Bonus dari pemilik video yang terbantu.</p></article>
+            <article><span>Share link pertama</span><strong>Gratis</strong><p>Kesempatan pertama menampilkan videomu.</p></article>
+            <article><span>Share berikutnya</span><strong><b id="postCost">50</b> poin</strong><p>Untuk setiap link setelah yang pertama.</p></article>
+            <article><span>Masa tampil</span><strong><b id="postDuration">48</b> jam</strong><p>Durasi video berada di feed aktif.</p></article>
+          </div>
+        </section>
+
+        <section class="landing-section rules-section" id="aturan">
+          <div class="section-heading">
+            <span class="eyebrow">Aturan dan anti-curang</span>
+            <h2>Dibuat supaya giliran tampil tetap adil.</h2>
+          </div>
+          <div class="rules-grid">
+            <article><h3>Masukan harus nyata</h3><p>Feedback minimal 40 karakter, membahas aspek tertentu, tidak boleh copy-paste, dan tidak boleh untuk video sendiri.</p></article>
+            <article><h3>Batas harian</h3><p>Ada batas feedback berpoin, batas poin dari kreator yang sama, batas share link, dan batas link aktif untuk setiap akun.</p></article>
+            <article><h3>Tidak ada janji engagement</h3><p>TemanKlip membantu video ditemukan dan mendapat masukan. Like, follow, view, atau komentar di platform asal tetap keputusan penonton.</p></article>
+            <article><h3>Laporan dan moderasi</h3><p>Konten yang melanggar dapat dilaporkan beberapa member, disembunyikan sementara, lalu diperiksa admin.</p></article>
+          </div>
+        </section>
+
+        <section class="landing-cta">
+          <img src="/logo.png" alt="" />
+          <div>
+            <h2>Siap masuk ke portal TemanKlip?</h2>
+            <p>Daftar manual, tunggu diterima admin, ambil poin selamat datang, lalu mulai scroll dan beri masukan ke kreator lain.</p>
+          </div>
+          <a class="btn btn-primary btn-large" id="ctaPrimary" href="/masuk?mode=daftar">Daftar sekarang</a>
+        </section>
+      </main>
+
+      <footer class="landing-footer">
+        <span><strong>TemanKlip</strong> · Saling dukung, saling bantu, tumbuh konsisten bersama.</span>
+        <span><a href="/masuk">Masuk member</a> · <a href="/admin">Admin</a></span>
+      </footer>
+    </div>
+
+    <script>
+      // @ts-nocheck
+      async function loadLandingState() {
+        try {
+          const response = await fetch('/api/me');
+          const data = await response.json();
+          if (!response.ok) return;
+          const settings = data.settings || {};
+          const setText = (id, value) => { if (value !== undefined) document.getElementById(id).textContent = value; };
+          setText('previewWelcomePoints', settings.welcome_points);
+          setText('welcomePoints', settings.welcome_points);
+          setText('feedbackPoints', settings.feedback_points);
+          setText('helpfulBonus', settings.helpful_bonus);
+          setText('postCost', settings.post_cost);
+          setText('postDuration', settings.post_duration_hours);
+          if (settings.announcement) document.getElementById('landingAnnouncement').textContent = settings.announcement;
+          if (data.user) {
+            for (const id of ['landingLogin', 'heroPrimary', 'ctaPrimary']) {
+              const link = document.getElementById(id);
+              link.href = '/app';
+              link.textContent = id === 'landingLogin' ? 'Buka portal' : 'Masuk ke portal member';
+            }
+            document.getElementById('landingRegister').classList.add('hidden');
+          }
+        } catch {}
+      }
+      loadLandingState();
+    </script>
+  </body>
+</html>

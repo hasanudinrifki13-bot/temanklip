@@ -1,0 +1,551 @@
+---
+import '../styles/global.css';
+export const prerender = false;
+---
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#a63a56" />
+    <meta name="description" content="Portal operasi member TemanKlip untuk scroll feed, memberi feedback, mengumpulkan poin, dan share link video." />
+    <title>Portal Member — TemanKlip</title>
+    <link rel="icon" href="/logo.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body class="app-body">
+    <div class="app-loading" id="appLoading"><img src="/logo.png" alt="" /><strong>Memeriksa sesi member...</strong><span>Portal operasi hanya terbuka setelah login.</span></div>
+    <div class="shell app-shell-page hidden" id="appShell">
+      <header class="topbar">
+        <a class="brand" href="/app">
+          <img class="logo" src="/logo.png" alt="Logo TemanKlip" />
+          <span><strong>TemanKlip</strong><span>Portal operasi member</span></span>
+        </a>
+        <nav class="nav app-nav" aria-label="Navigasi portal member">
+          <a class="active" href="#beranda">Beranda</a>
+          <a href="#feed">Feed Video</a>
+          <button id="navShareButton" type="button">Share Link</button>
+          <a href="#videoku">Videoku</a>
+          <a href="#feedback">Feedback</a>
+          <button id="navProfileButton" type="button">Profil</button>
+          <a href="/">Penjelasan</a>
+          <span class="wallet-pill"><small>Poin</small><span id="walletPoints">0</span></span>
+          <button id="authButton" type="button">Keluar</button>
+        </nav>
+      </header>
+
+      <main class="layout app-layout" id="beranda">
+        <aside class="left-column">
+          <section class="panel operation-panel">
+            <span class="eyebrow">Halaman operasi member</span>
+            <h1 id="greetingTitle">Halo, kreator TemanKlip.</h1>
+            <p class="lead">Ini ruang kerjamu setelah login. Scroll feed, beri masukan spesifik untuk mengumpulkan poin, lalu share link videomu agar ditemukan member lain.</p>
+            <div class="announcement" id="announcement">Memuat pengumuman komunitas...</div>
+            <div class="operation-actions">
+              <button class="btn btn-primary" id="quickShareButton" type="button">Share link video</button>
+              <a class="btn btn-ghost" href="#feed">Mulai scroll feed</a>
+            </div>
+            <div class="steps compact-steps">
+              <div class="step"><span class="step-num">1</span><div><strong>Scroll dan tonton</strong><p>Pilih platform atau niche yang ingin kamu bantu.</p></div></div>
+              <div class="step"><span class="step-num">2</span><div><strong>Beri feedback spesifik</strong><p>Masukan berkualitas memberi poin dan bonus bila ditandai membantu.</p></div></div>
+              <div class="step"><span class="step-num">3</span><div><strong>Pakai poin untuk tampil</strong><p>Link pertama gratis. Berikutnya memakai poin sesuai aturan komunitas.</p></div></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2 class="filter-title">Jelajahi feed</h2>
+            <div class="filters" id="platformFilters">
+              <button class="chip active" data-platform="all" type="button">Semua</button>
+              <button class="chip" data-platform="tiktok" type="button">TikTok</button>
+              <button class="chip" data-platform="youtube" type="button">YouTube</button>
+              <button class="chip" data-platform="facebook" type="button">Facebook</button>
+              <button class="chip" data-platform="shopee" type="button">Shopee Video</button>
+            </div>
+            <select class="select" id="nicheFilter" aria-label="Filter niche">
+              <option value="all">Semua niche</option>
+              <option>Umum</option><option>Edukasi</option><option>Tutorial</option><option>Affiliate</option>
+              <option>Kuliner</option><option>Komedi</option><option>Gaming</option><option>Musik</option>
+              <option>Bisnis</option><option>Komunitas</option><option>Teknologi</option><option>Lifestyle</option>
+            </select>
+            <p class="muted small">Feed mengutamakan video yang belum banyak menerima feedback, supaya giliran kreator lebih adil.</p>
+          </section>
+        </aside>
+
+        <section class="feed-wrap" id="feed">
+          <div class="feed-head">
+            <strong>Feed TemanKlip</strong>
+            <span id="feedCount">Memuat video...</span>
+          </div>
+          <div class="feed" id="feedList" aria-live="polite"></div>
+        </section>
+
+        <aside class="right-column">
+          <section class="panel">
+            <div id="profileBox"></div>
+            <div class="balance-box">
+              <span>Poin tersedia</span>
+              <strong id="balanceValue">0</strong>
+              <div class="progress"><i id="balanceProgress" style="width:0%"></i></div>
+              <p id="balanceHint">Masuk untuk mulai mengumpulkan poin.</p>
+            </div>
+            <div class="action-stack">
+              <button class="btn btn-coral btn-block" id="shareButton" type="button">Share link video</button>
+              <button class="btn btn-ghost btn-block" id="refreshButton" type="button">Muat ulang feed</button>
+            </div>
+          </section>
+
+          <section class="panel" id="videoku">
+            <div class="section-head"><h2>Videoku</h2><span id="myPostCount">0 aktif</span></div>
+            <div class="mini-list" id="myPosts"></div>
+          </section>
+
+          <section class="panel" id="feedback">
+            <div class="section-head"><h2>Feedback masuk</h2><span>Untuk videomu</span></div>
+            <div class="mini-list" id="feedbackReceived"></div>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+
+    <div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true">
+      <div class="modal">
+        <div class="modal-head">
+          <div><h2 id="profileModalTitle">Lengkapi profil</h2><p>Platform, niche, dan link akun video diisi setelah akun diterima admin.</p></div>
+          <button class="close-btn" data-close="profileModal" type="button" aria-label="Tutup">×</button>
+        </div>
+        <form class="form" id="profileForm">
+          <div class="form-row">
+            <div class="field">
+              <label for="profilePlatform">Platform utama</label>
+              <select id="profilePlatform" required>
+                <option value="">Pilih platform</option>
+                <option>TikTok</option><option>Facebook</option>
+                <option>YouTube</option><option>Shopee Video</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="profileNiche">Niche utama</label>
+              <select id="profileNiche" required>
+                <option>Umum</option><option>Edukasi</option><option>Tutorial</option><option>Affiliate</option>
+                <option>Kuliner</option><option>Komedi</option><option>Gaming</option><option>Musik</option>
+                <option>Bisnis</option><option>Komunitas</option><option>Teknologi</option><option>Lifestyle</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="profileUrl">Link profil/akun video</label>
+            <input id="profileUrl" type="url" placeholder="https://www.tiktok.com/@username" required />
+            <small>Link ini membantu member lain mengenali akun dan niche videomu.</small>
+          </div>
+          <button class="btn btn-primary btn-block" id="profileSaveButton" type="submit">Simpan profil</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="shareModal" role="dialog" aria-modal="true">
+      <div class="modal">
+        <div class="modal-head">
+          <div><h2>Share link video</h2><p id="shareHint">Tempel link videomu. Sistem akan mengenali platformnya secara otomatis.</p></div>
+          <button class="close-btn" data-close="shareModal" type="button" aria-label="Tutup">×</button>
+        </div>
+        <form class="form" id="shareForm">
+          <div class="field"><label for="shareUrl">Link video</label><input id="shareUrl" type="url" placeholder="https://www.tiktok.com/@username/video/..." required /><small>TikTok, YouTube Shorts, Facebook Reels, atau Shopee Video.</small></div>
+          <div class="field"><label for="shareTitle">Judul yang jelas</label><input id="shareTitle" maxlength="140" placeholder="Contoh: Review jujur lampu belajar lipat untuk anak kos" required /></div>
+          <div class="field"><label for="shareNiche">Niche</label>
+            <select id="shareNiche"><option>Umum</option><option>Edukasi</option><option>Tutorial</option><option>Affiliate</option><option>Kuliner</option><option>Komedi</option><option>Gaming</option><option>Musik</option><option>Bisnis</option><option>Komunitas</option><option>Teknologi</option><option>Lifestyle</option></select>
+          </div>
+          <button class="btn btn-coral btn-block" type="submit">Masukkan ke feed</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="feedbackModal" role="dialog" aria-modal="true">
+      <div class="modal">
+        <div class="modal-head">
+          <div><h2>Beri feedback</h2><p id="feedbackTarget">Tulis masukan yang benar-benar membantu kreatornya.</p></div>
+          <button class="close-btn" data-close="feedbackModal" type="button" aria-label="Tutup">×</button>
+        </div>
+        <form class="form" id="feedbackForm">
+          <input type="hidden" id="feedbackPostId" />
+          <div class="field"><label>Aspek yang dibahas</label>
+            <div class="aspect-grid" id="aspectGrid">
+              <button type="button" class="active">Hook</button><button type="button">Visual</button><button type="button">Audio</button>
+              <button type="button">Caption</button><button type="button">Alur</button><button type="button">CTA</button><button type="button">Produk</button>
+            </div>
+          </div>
+          <div class="field"><label for="feedbackBody">Masukanmu</label>
+            <textarea id="feedbackBody" maxlength="600" placeholder="Contoh: Hook-nya sudah jelas, tetapi teks harga tertutup tombol produk. Naikkan teks sedikit dan tampilkan manfaat utama lebih awal agar penonton tidak scroll." required></textarea>
+            <small><span id="feedbackCount">0</span>/600 karakter. Minimal 40 karakter, spesifik, dan tidak copy-paste.</small>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Kirim feedback</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="reportModal" role="dialog" aria-modal="true">
+      <div class="modal">
+        <div class="modal-head">
+          <div><h2>Laporkan video</h2><p>Laporan diperiksa moderator. Video dapat disembunyikan sementara bila dilaporkan beberapa pengguna.</p></div>
+          <button class="close-btn" data-close="reportModal" type="button" aria-label="Tutup">×</button>
+        </div>
+        <form class="form" id="reportForm">
+          <input type="hidden" id="reportPostId" />
+          <div class="field"><label for="reportReason">Alasan laporan</label><textarea id="reportReason" maxlength="300" required placeholder="Jelaskan pelanggaran atau masalah pada video ini."></textarea></div>
+          <button class="btn btn-coral btn-block" type="submit">Kirim laporan</button>
+        </form>
+      </div>
+    </div>
+
+    <nav class="mobile-dock" aria-label="Navigasi bawah portal member">
+      <a href="#beranda"><span>⌂</span>Beranda</a>
+      <a href="#feed"><span>▦</span>Feed</a>
+      <button id="dockShareButton" type="button"><span>＋</span>Share</button>
+      <a href="#videoku"><span>▷</span>Videoku</a>
+      <a href="#feedback"><span>✎</span>Feedback</a>
+    </nav>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      // @ts-nocheck
+      const state = {
+        user: null,
+        balance: 0,
+        settings: null,
+        posts: [],
+        platform: 'all',
+        niche: 'all',
+        aspect: 'Hook',
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const platformNames = { tiktok: 'TikTok', youtube: 'YouTube Shorts', facebook: 'Facebook Reels', shopee: 'Shopee Video' };
+
+      function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
+      }
+
+      function toast(message, isError = false) {
+        const el = $('toast');
+        el.textContent = message;
+        el.classList.toggle('error', isError);
+        el.classList.add('show');
+        clearTimeout(window.__temanklipToast);
+        window.__temanklipToast = setTimeout(() => el.classList.remove('show'), 4200);
+      }
+
+      async function api(path, options = {}) {
+        const response = await fetch(path, {
+          ...options,
+          headers: { 'content-type': 'application/json', ...(options.headers || {}) },
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'Permintaan gagal.');
+        return data;
+      }
+
+      function openModal(id) { $(id).classList.add('open'); }
+      function closeModal(id) { $(id).classList.remove('open'); }
+      document.querySelectorAll('[data-close]').forEach((button) => {
+        button.addEventListener('click', () => closeModal(button.dataset.close));
+      });
+      document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+        backdrop.addEventListener('click', (event) => {
+          if (event.target === backdrop) backdrop.classList.remove('open');
+        });
+      });
+
+      function requireAuth() {
+        if (state.user) return true;
+        window.location.href = '/masuk';
+        return false;
+      }
+      function profileComplete() {
+        return Boolean(state.user?.profile_completed_at && state.user?.social_platform && state.user?.social_profile_url);
+      }
+      function openProfileModal() {
+        if (!requireAuth()) return;
+        $('profileModalTitle').textContent = profileComplete() ? 'Edit profil' : 'Lengkapi profil';
+        $('profilePlatform').value = state.user.social_platform || '';
+        $('profileNiche').value = state.user.niche || 'Umum';
+        $('profileUrl').value = state.user.social_profile_url || '';
+        openModal('profileModal');
+      }
+      function openShareModal() {
+        if (!requireAuth()) return;
+        if (!profileComplete()) {
+          toast('Lengkapi platform, niche, dan link profil dulu sebelum share link video.');
+          openProfileModal();
+          return;
+        }
+        $('shareNiche').value = state.user.niche || 'Umum';
+        openModal('shareModal');
+      }
+
+      function renderProfile(data) {
+        state.user = data.user;
+        state.balance = data.balance || 0;
+        state.settings = data.settings;
+        $('walletPoints').textContent = state.balance;
+        $('balanceValue').textContent = state.balance;
+        $('announcement').textContent = data.settings?.announcement || '';
+        $('authButton').textContent = 'Keluar';
+        if (state.user) $('greetingTitle').textContent = `Halo, ${state.user.display_name}.`;
+
+        const cost = data.settings?.post_cost || 50;
+        const progress = Math.min(100, Math.round((state.balance / cost) * 100));
+        $('balanceProgress').style.width = `${progress}%`;
+        $('balanceHint').textContent = state.user
+          ? state.balance >= cost
+            ? `Poinmu cukup untuk share link berikutnya (${cost} poin).`
+            : `Butuh ${cost - state.balance} poin lagi untuk share link berikutnya. Feedback berkualitas memberi ${data.settings.feedback_points} poin.`
+          : 'Masuk untuk mulai mengumpulkan poin.';
+        $('shareHint').textContent = `Link pertama gratis. Link berikutnya memakai ${cost} poin dan tampil ${data.settings?.post_duration_hours || 48} jam. Video yang sama boleh dimasukkan lagi tanpa cooldown.`;
+
+        if (state.user) {
+          const complete = profileComplete();
+          $('profileBox').innerHTML = `
+            <div class="profile-card">
+              ${state.user.avatar_url ? `<img class="avatar profile-avatar" src="${escapeHtml(state.user.avatar_url)}" alt="" referrerpolicy="no-referrer" />` : `<span class="avatar">${escapeHtml(state.user.display_name.slice(0, 1).toUpperCase())}</span>`}
+              <div><strong>${escapeHtml(state.user.display_name)}</strong><span>@${escapeHtml(state.user.username)}${complete ? ` · ${escapeHtml(state.user.social_platform)} · ${escapeHtml(state.user.niche)}` : ' · Profil belum lengkap'}</span>${state.user.email ? `<span class="verified-email">${escapeHtml(state.user.email)}</span>` : ''}</div>
+            </div>
+            ${complete
+              ? `<div class="profile-summary"><a href="${escapeHtml(state.user.social_profile_url)}" target="_blank" rel="noreferrer">Buka profil ${escapeHtml(state.user.social_platform)}</a><button class="btn btn-ghost" id="editProfileButton" type="button">Edit profil</button></div>`
+              : `<div class="profile-incomplete"><strong>Lengkapi profil dulu</strong><span>Isi platform utama, niche, dan link akun video agar bisa share link ke feed.</span><button class="btn btn-primary btn-block" id="completeProfileButton" type="button">Lengkapi profil</button></div>`}`;
+          $('completeProfileButton')?.addEventListener('click', openProfileModal);
+          $('editProfileButton')?.addEventListener('click', openProfileModal);
+        } else {
+          $('profileBox').innerHTML = `
+            <div class="profile-card">
+              <span class="avatar">T</span>
+              <div><strong>Belum masuk</strong><span>Buat akun untuk ikut komunitas TemanKlip.</span></div>
+            </div>`;
+        }
+
+        const myPosts = data.my_posts || [];
+        const active = myPosts.filter((post) => post.status === 'active' && new Date(post.expires_at) > new Date());
+        $('myPostCount').textContent = `${active.length} aktif`;
+        $('myPosts').innerHTML = myPosts.length ? myPosts.slice(0, 5).map((post) => `
+          <article class="mini-item">
+            <strong>${escapeHtml(post.title)}</strong>
+            <p>${escapeHtml(platformNames[post.platform] || post.platform)} · ${escapeHtml(post.niche)} · ${post.feedback_count || 0} feedback · status ${escapeHtml(post.status)}</p>
+          </article>`).join('') : '<p class="muted small">Belum ada video. Share link pertamamu gratis.</p>';
+
+        const feedback = data.feedback_received || [];
+        $('feedbackReceived').innerHTML = feedback.length ? feedback.slice(0, 6).map((item) => `
+          <article class="mini-item">
+            <strong>${escapeHtml(item.aspect)} · dari ${escapeHtml(item.from_name)}</strong>
+            <p>${escapeHtml(item.body)}</p>
+            <p>Untuk: ${escapeHtml(item.post_title)}</p>
+            ${item.helpful ? '<p><strong>Sudah ditandai membantu</strong></p>' : `<button class="btn btn-ghost" data-helpful="${escapeHtml(item.id)}" type="button">Tandai sangat membantu</button>`}
+          </article>`).join('') : '<p class="muted small">Feedback untuk videomu akan muncul di sini.</p>';
+
+        document.querySelectorAll('[data-helpful]').forEach((button) => {
+          button.addEventListener('click', async () => {
+            try {
+              const result = await api('/api/feedback', { method: 'PATCH', body: JSON.stringify({ feedback_id: button.dataset.helpful }) });
+              toast(result.message);
+              await loadMe();
+            } catch (error) { toast(error.message, true); }
+          });
+        });
+      }
+
+      function renderFeed() {
+        const list = $('feedList');
+        $('feedCount').textContent = `${state.posts.length} video`;
+        if (!state.posts.length) {
+          list.innerHTML = `<div class="empty-feed"><div><h2>Belum ada video di filter ini</h2><p>Jadilah kreator pertama yang menampilkan video di kategori ini, atau ubah filter platform dan niche.</p><button class="btn btn-coral" id="emptyShare" type="button">Share link video</button></div></div>`;
+          $('emptyShare')?.addEventListener('click', () => openShareModal());
+          return;
+        }
+
+        list.innerHTML = state.posts.map((post) => `
+          <article class="video-card" data-card="${escapeHtml(post.id)}">
+            <div class="poster ${escapeHtml(post.platform)}"><div class="poster-grid"></div></div>
+            <div class="card-top">
+              <span class="platform-badge">${escapeHtml(platformNames[post.platform] || post.platform)}</span>
+              ${post.is_demo ? '<span class="demo-badge">Contoh</span>' : ''}
+            </div>
+            ${post.embed_url ? `<button class="play-button" data-play="${escapeHtml(post.id)}" type="button" aria-label="Putar video"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>` : ''}
+            <div class="card-actions">
+              <button class="round-action primary" data-feedback="${escapeHtml(post.id)}" type="button">${post.already_feedback ? 'Sudah feedback' : 'Feedback'}</button>
+              <button class="round-action" data-open="${escapeHtml(post.url)}" type="button">Buka asli</button>
+              <button class="round-action" data-report="${escapeHtml(post.id)}" type="button">Lapor</button>
+            </div>
+            <div class="card-info">
+              <div class="creator">
+                <span class="avatar">${escapeHtml(post.display_name.slice(0, 1).toUpperCase())}</span>
+                <div><strong>${escapeHtml(post.display_name)}</strong><span>@${escapeHtml(post.username)}</span></div>
+              </div>
+              <h2>${escapeHtml(post.title)}</h2>
+              <div class="meta-row">
+                <span>${escapeHtml(post.niche)}</span>
+                <span>${post.feedback_count || 0} feedback</span>
+                <span>${post.is_mine ? 'Videomu' : 'Kreator TemanKlip'}</span>
+              </div>
+            </div>
+          </article>`).join('');
+
+        list.querySelectorAll('[data-play]').forEach((button) => {
+          button.addEventListener('click', () => {
+            const post = state.posts.find((item) => item.id === button.dataset.play);
+            const card = button.closest('.video-card');
+            if (!post?.embed_url || !card) return;
+            const frame = document.createElement('iframe');
+            frame.className = 'embed-frame';
+            frame.src = post.embed_url;
+            frame.title = post.title;
+            frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+            frame.allowFullscreen = true;
+            frame.loading = 'lazy';
+            card.prepend(frame);
+            button.remove();
+          });
+        });
+        list.querySelectorAll('[data-open]').forEach((button) => {
+          button.addEventListener('click', () => window.open(button.dataset.open, '_blank', 'noopener,noreferrer'));
+        });
+        list.querySelectorAll('[data-feedback]').forEach((button) => {
+          button.addEventListener('click', () => {
+            if (!requireAuth()) return;
+            const post = state.posts.find((item) => item.id === button.dataset.feedback);
+            if (post?.is_mine) return toast('Ini videomu sendiri. Beri feedback ke video kreator lain untuk mendapat poin.', true);
+            if (post?.already_feedback) return toast('Kamu sudah memberi feedback untuk video ini.');
+            $('feedbackPostId').value = post.id;
+            $('feedbackTarget').textContent = `Untuk “${post.title}” dari ${post.display_name}.`;
+            openModal('feedbackModal');
+          });
+        });
+        list.querySelectorAll('[data-report]').forEach((button) => {
+          button.addEventListener('click', () => {
+            if (!requireAuth()) return;
+            $('reportPostId').value = button.dataset.report;
+            openModal('reportModal');
+          });
+        });
+      }
+
+      async function loadMe() {
+        const data = await api('/api/me');
+        renderProfile(data);
+      }
+
+      async function loadFeed() {
+        $('feedCount').textContent = 'Memuat video...';
+        const params = new URLSearchParams({ platform: state.platform, niche: state.niche });
+        const data = await api(`/api/posts?${params}`);
+        state.posts = data.posts;
+        renderFeed();
+      }
+
+      async function refreshAll() {
+        try {
+          await loadMe();
+          if (!state.user) {
+            window.location.replace('/masuk');
+            return;
+          }
+          $('appLoading').classList.add('hidden');
+          $('appShell').classList.remove('hidden');
+          await loadFeed();
+        } catch (error) {
+          $('feedList').innerHTML = `<div class="empty-feed"><div><h2>Database belum terhubung</h2><p>${escapeHtml(error.message)} Periksa TURSO_DATABASE_URL dan TURSO_AUTH_TOKEN di environment Cloudflare.</p></div></div>`;
+          $('feedCount').textContent = 'Belum terhubung';
+          $('appLoading').innerHTML = `<img src="/logo.png" alt="" /><strong>Database belum terhubung</strong><span>${escapeHtml(error.message)}</span><a class="btn btn-primary" href="/">Kembali ke halaman utama</a>`;
+          toast(error.message, true);
+        }
+      }
+
+      $('platformFilters').addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-platform]');
+        if (!button) return;
+        document.querySelectorAll('#platformFilters .chip').forEach((chip) => chip.classList.remove('active'));
+        button.classList.add('active');
+        state.platform = button.dataset.platform;
+        try { await loadFeed(); } catch (error) { toast(error.message, true); }
+      });
+      $('nicheFilter').addEventListener('change', async (event) => {
+        state.niche = event.target.value;
+        try { await loadFeed(); } catch (error) { toast(error.message, true); }
+      });
+      $('refreshButton').addEventListener('click', refreshAll);
+      $('shareButton').addEventListener('click', () => openShareModal());
+      $('quickShareButton').addEventListener('click', () => openShareModal());
+      $('navShareButton').addEventListener('click', () => openShareModal());
+      $('dockShareButton').addEventListener('click', () => openShareModal());
+      $('navProfileButton').addEventListener('click', openProfileModal);
+      $('profileForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = $('profileSaveButton');
+        button.disabled = true;
+        button.textContent = 'Menyimpan...';
+        try {
+          const data = await api('/api/profile', { method: 'POST', body: JSON.stringify({
+            social_platform: $('profilePlatform').value,
+            niche: $('profileNiche').value,
+            social_profile_url: $('profileUrl').value,
+          })});
+          closeModal('profileModal');
+          toast(data.message);
+          await loadMe();
+        } catch (error) {
+          toast(error.message, true);
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Simpan profil';
+        }
+      });
+      $('authButton').addEventListener('click', async () => {
+        try {
+          await api('/api/auth/logout', { method: 'POST', body: '{}' });
+        } finally {
+          window.location.href = '/';
+        }
+      });
+
+      $('shareForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        try {
+          const data = await api('/api/posts', { method: 'POST', body: JSON.stringify({
+            url: $('shareUrl').value, title: $('shareTitle').value, niche: $('shareNiche').value,
+          })});
+          event.target.reset(); closeModal('shareModal'); toast(data.message); await refreshAll();
+          document.querySelector('.feed-wrap')?.scrollIntoView({ behavior: 'smooth' });
+        } catch (error) { toast(error.message, true); }
+      });
+      $('aspectGrid').addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        document.querySelectorAll('#aspectGrid button').forEach((item) => item.classList.remove('active'));
+        button.classList.add('active');
+        state.aspect = button.textContent.trim();
+      });
+      $('feedbackBody').addEventListener('input', (event) => { $('feedbackCount').textContent = event.target.value.length; });
+      $('feedbackForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        try {
+          const data = await api('/api/feedback', { method: 'POST', body: JSON.stringify({
+            post_id: $('feedbackPostId').value, aspect: state.aspect, body: $('feedbackBody').value,
+          })});
+          event.target.reset(); $('feedbackCount').textContent = '0';
+          closeModal('feedbackModal'); toast(data.message); await refreshAll();
+        } catch (error) { toast(error.message, true); }
+      });
+      $('reportForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        try {
+          const data = await api('/api/report', { method: 'POST', body: JSON.stringify({
+            post_id: $('reportPostId').value, reason: $('reportReason').value,
+          })});
+          event.target.reset(); closeModal('reportModal'); toast(data.message); await loadFeed();
+        } catch (error) { toast(error.message, true); }
+      });
+
+      refreshAll();
+    </script>
+  </body>
+</html>

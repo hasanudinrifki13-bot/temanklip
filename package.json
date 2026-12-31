@@ -1,0 +1,23 @@
+{
+  "dependencies": {
+    "@astrojs/cloudflare": "^15.0.1",
+    "@libsql/client": "^0.18.0",
+    "astro": "^7.5.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "typescript": "^5.9.3"
+  },
+  "name": "temanklip",
+  "private": true,
+  "scripts": {
+    "build": "astro build",
+    "check": "astro check",
+    "dev": "astro dev",
+    "preview": "astro preview",
+    "check:turso": "node scripts/check-turso.mjs",
+    "init:turso": "node scripts/init-turso.mjs"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}

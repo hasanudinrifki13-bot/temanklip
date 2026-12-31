@@ -1,0 +1,245 @@
+---
+import '../styles/global.css';
+export const prerender = false;
+---
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#a63a56" />
+    <title>Admin TemanKlip</title>
+    <link rel="icon" href="/logo.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body class="admin-body">
+    <main class="admin-shell">
+      <aside class="admin-sidebar" aria-label="Navigasi panel admin">
+        <a class="admin-brand" href="/admin">
+          <img class="logo" src="/logo.png" alt="Logo TemanKlip" />
+          <span><strong>Admin TemanKlip</strong><small>Panel pengelola komunitas</small></span>
+        </a>
+
+        <nav class="admin-menu">
+          <span class="admin-menu-label">Menu utama</span>
+          <a class="active" href="#ringkasan" data-admin-nav="ringkasan"><span class="admin-menu-icon">⌂</span><span>Ringkasan</span></a>
+          <a href="#verifikasi" data-admin-nav="verifikasi"><span class="admin-menu-icon">✓</span><span>Verifikasi pendaftaran</span><b class="admin-badge" id="sidebarPendingBadge">0</b></a>
+          <a href="#pengguna" data-admin-nav="pengguna"><span class="admin-menu-icon">◎</span><span>Pengguna</span></a>
+          <a href="#postingan" data-admin-nav="postingan"><span class="admin-menu-icon">▷</span><span>Postingan</span></a>
+          <a href="#laporan" data-admin-nav="laporan"><span class="admin-menu-icon">!</span><span>Laporan</span><b class="admin-badge muted-badge" id="sidebarReportBadge">0</b></a>
+          <a href="#pengaturan" data-admin-nav="pengaturan"><span class="admin-menu-icon">⚙</span><span>Pengaturan poin</span></a>
+
+          <span class="admin-menu-label">Website</span>
+          <a href="/"><span class="admin-menu-icon">i</span><span>Halaman penjelasan</span></a>
+          <a href="/app"><span class="admin-menu-icon">↗</span><span>Portal member</span></a>
+        </nav>
+
+        <button class="admin-logout" id="logoutButton" type="button"><span>⎋</span> Keluar admin</button>
+      </aside>
+
+      <div class="admin-content">
+        <header class="admin-page-head">
+          <div>
+            <span class="eyebrow">Panel admin</span>
+            <h1>Ringkasan komunitas</h1>
+            <p>Verifikasi pendaftaran, moderasi, poin, dan pengaturan TemanKlip dalam satu tempat.</p>
+          </div>
+          <a class="btn btn-ghost" href="#verifikasi">Periksa pendaftar</a>
+        </header>
+
+      <section class="panel" id="loginPanel" style="max-width:520px;margin:28px auto">
+        <span class="eyebrow">Khusus admin</span>
+        <h1 style="font-size:42px">Masuk panel admin</h1>
+        <p class="lead">Panel ini khusus pengelola komunitas. Tidak ada username, hanya password admin yang diatur pemilik website.</p>
+        <form class="form" id="adminLoginForm" style="margin-top:20px">
+          <div class="field"><label for="adminPassword">Password admin</label><input id="adminPassword" type="password" autocomplete="current-password" required /></div>
+          <button class="btn btn-primary btn-block" type="submit">Masuk admin</button>
+        </form>
+      </section>
+
+      <section id="dashboard" class="hidden">
+        <section id="ringkasan" class="admin-section">
+          <div class="admin-grid" id="statsGrid"></div>
+        </section>
+
+        <section class="panel admin-section" id="verifikasi">
+          <div class="section-head"><h2>Pendaftaran menunggu verifikasi</h2><span id="pendingCount">0 pendaftar</span></div>
+          <p class="lead" style="font-size:15px;margin-top:10px">Periksa data dasar dan WhatsApp pendaftar. Platform, niche, dan link akun video baru dilengkapi member setelah diterima. Terima jika sesuai; tolak bila data tidak valid.</p>
+          <div class="pending-grid" id="pendingGrid"></div>
+        </section>
+
+        <section class="panel admin-section" id="pengaturan">
+          <div class="section-head"><h2>Pengaturan poin dan feed</h2><span>Tersimpan di Turso</span></div>
+          <form class="form" id="settingsForm" style="margin-top:18px">
+            <div class="settings-grid">
+              <div class="field"><label>Poin feedback</label><input name="feedback_points" type="number" min="0" /></div>
+              <div class="field"><label>Bonus feedback membantu</label><input name="helpful_bonus" type="number" min="0" /></div>
+              <div class="field"><label>Biaya share link</label><input name="post_cost" type="number" min="0" /></div>
+              <div class="field"><label>Durasi tampil (jam)</label><input name="post_duration_hours" type="number" min="1" /></div>
+              <div class="field"><label>Batas feedback berpoin/hari</label><input name="daily_feedback_limit" type="number" min="0" /></div>
+              <div class="field"><label>Batas share link/hari</label><input name="daily_post_limit" type="number" min="0" /></div>
+              <div class="field"><label>Maksimal link aktif</label><input name="max_active_posts" type="number" min="1" /></div>
+              <div class="field"><label>Batas poin per kreator/hari</label><input name="pair_daily_limit" type="number" min="0" /></div>
+              <div class="field"><label>Poin selamat datang</label><input name="welcome_points" type="number" min="0" /></div>
+            </div>
+            <div class="field"><label>Pengumuman komunitas</label><textarea name="announcement" maxlength="240"></textarea></div>
+            <button class="btn btn-primary" type="submit">Simpan pengaturan</button>
+          </form>
+        </section>
+
+        <section class="panel admin-section" id="laporan">
+          <div class="section-head"><h2>Laporan terbuka</h2><span>Moderasi</span></div>
+          <div class="table-wrap" style="margin-top:16px"><table><thead><tr><th>Video</th><th>Pelapor</th><th>Alasan</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="reportsBody"></tbody></table></div>
+        </section>
+
+        <section class="panel admin-section" id="postingan">
+          <div class="section-head"><h2>Postingan terbaru</h2><span>Feed dan arsip</span></div>
+          <div class="table-wrap" style="margin-top:16px"><table><thead><tr><th>Video</th><th>Kreator</th><th>Platform</th><th>Feedback</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="postsBody"></tbody></table></div>
+        </section>
+
+        <section class="panel admin-section" id="pengguna">
+          <div class="section-head"><h2>Pengguna</h2><span>Saldo dan status akun</span></div>
+          <div class="table-wrap" style="margin-top:16px"><table><thead><tr><th>Pengguna</th><th>Niche</th><th>Poin</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="usersBody"></tbody></table></div>
+        </section>
+      </section>
+      </div>
+    </main>
+    <div class="toast" id="toast"></div>
+
+    <script>
+      // @ts-nocheck
+      const $ = (id) => document.getElementById(id);
+      const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
+      function toast(message, error = false) {
+        const el = $('toast'); el.textContent = message; el.classList.toggle('error', error); el.classList.add('show');
+        clearTimeout(window.__toast); window.__toast = setTimeout(() => el.classList.remove('show'), 4200);
+      }
+      async function api(path, options = {}) {
+        const response = await fetch(path, { ...options, headers: { 'content-type': 'application/json', ...(options.headers || {}) } });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'Permintaan gagal.');
+        return data;
+      }
+      async function action(payload) {
+        const data = await api('/api/admin', { method: 'POST', body: JSON.stringify(payload) });
+        toast(data.message || 'Berhasil.');
+        await loadDashboard();
+      }
+      function render(data) {
+        $('loginPanel').classList.add('hidden');
+        $('dashboard').classList.remove('hidden');
+        const stats = data.stats || {};
+        $('statsGrid').innerHTML = [
+          ['Menunggu verifikasi', stats.pending_users || 0], ['Member aktif', stats.users || 0], ['Video aktif', stats.active_posts || 0],
+          ['Total feedback', stats.feedback || 0], ['Laporan terbuka', stats.open_reports || 0],
+        ].map(([label, value]) => `<article class="stat"><span>${label}</span><strong>${value}</strong></article>`).join('');
+        $('sidebarPendingBadge').textContent = stats.pending_users || 0;
+        $('sidebarPendingBadge').classList.toggle('has-items', Number(stats.pending_users || 0) > 0);
+        $('sidebarReportBadge').textContent = stats.open_reports || 0;
+        $('sidebarReportBadge').classList.toggle('has-items', Number(stats.open_reports || 0) > 0);
+
+        const form = $('settingsForm');
+        Object.entries(data.settings || {}).forEach(([key, value]) => {
+          if (form.elements[key]) form.elements[key].value = value;
+        });
+
+        const pendingUsers = (data.users || []).filter((user) => user.status === 'pending');
+        $('pendingCount').textContent = `${pendingUsers.length} pendaftar`;
+        $('pendingGrid').innerHTML = pendingUsers.length ? pendingUsers.map((user) => `
+          <article class="pending-card">
+            <div class="pending-card-head">
+              <div><h3>${escapeHtml(user.display_name)}</h3><span class="muted">@${escapeHtml(user.username)}</span></div>
+              <span class="status status-pending">Menunggu verifikasi</span>
+            </div>
+            <div class="pending-meta">
+              <span><strong>Email:</strong> ${escapeHtml(user.email || '-')}</span>
+              <span><strong>WhatsApp:</strong> ${user.whatsapp ? `<a href="https://wa.me/${escapeHtml(user.whatsapp)}" target="_blank" rel="noreferrer">${escapeHtml(user.whatsapp)}</a>` : '-'}</span>
+              <span><strong>Daftar:</strong> ${escapeHtml(new Date(user.created_at).toLocaleString('id-ID'))}</span>
+              <span style="grid-column:1/-1"><strong>Profil video:</strong> dilengkapi setelah pendaftaran diterima</span>
+            </div>
+            ${user.registration_note ? `<div class="pending-note"><strong>Catatan pendaftar:</strong><br>${escapeHtml(user.registration_note)}</div>` : ''}
+            <div class="review-actions">
+              <button class="btn btn-approve" data-review="${escapeHtml(user.id)}" data-decision="approve" type="button">✓ Terima pendaftaran</button>
+              <button class="btn btn-reject" data-review="${escapeHtml(user.id)}" data-decision="reject" type="button">✕ Tolak pendaftaran</button>
+            </div>
+          </article>`).join('') : '<div class="admin-empty"><strong>Tidak ada pendaftar baru</strong><span>Semua pendaftaran sudah diverifikasi.</span></div>';
+
+        $('reportsBody').innerHTML = data.reports.length ? data.reports.map((report) => `
+          <tr><td>${escapeHtml(report.post_title)}</td><td>${escapeHtml(report.reporter_name)}</td><td>${escapeHtml(report.reason)}</td>
+          <td><span class="status">${escapeHtml(report.status)}</span></td>
+          <td><div class="admin-actions">
+            <button class="btn btn-ghost" data-report="${escapeHtml(report.id)}" data-status="resolved" type="button">Selesaikan</button>
+            <button class="btn btn-ghost" data-report="${escapeHtml(report.id)}" data-status="rejected" type="button">Tolak</button>
+          </div></td></tr>`).join('') : '<tr><td colspan="5">Tidak ada laporan.</td></tr>';
+
+        $('postsBody').innerHTML = data.posts.length ? data.posts.map((post) => `
+          <tr><td><a href="${escapeHtml(post.url)}" target="_blank" rel="noreferrer">${escapeHtml(post.title)}</a>${post.is_demo ? ' <span class="status">Contoh</span>' : ''}</td>
+          <td>${escapeHtml(post.display_name)}<br><span class="muted">@${escapeHtml(post.username)}</span></td>
+          <td>${escapeHtml(post.platform)}<br><span class="muted">${escapeHtml(post.niche)}</span></td>
+          <td>${post.feedback_count || 0}</td><td><span class="status">${escapeHtml(post.status)}</span></td>
+          <td><div class="admin-actions">
+            <button class="btn btn-ghost" data-post="${escapeHtml(post.id)}" data-status="active" type="button">Aktifkan</button>
+            <button class="btn btn-ghost" data-post="${escapeHtml(post.id)}" data-status="hidden" type="button">Sembunyikan</button>
+            <button class="btn btn-ghost" data-post="${escapeHtml(post.id)}" data-status="removed" type="button">Hapus dari feed</button>
+          </div></td></tr>`).join('') : '<tr><td colspan="6">Belum ada postingan.</td></tr>';
+
+        const statusLabels = { pending: 'Menunggu verifikasi', active: 'Aktif', limited: 'Dibatasi', blocked: 'Diblokir', rejected: 'Ditolak' };
+        $('usersBody').innerHTML = data.users.length ? data.users.map((user) => `
+          <tr><td><strong>${escapeHtml(user.display_name)}</strong><br><span class="muted">@${escapeHtml(user.username)}</span>${user.email ? `<br><span class="muted">${escapeHtml(user.email)}</span>` : ''}</td>
+          <td>${escapeHtml(user.niche)}${user.social_platform ? `<br><span class="muted">${escapeHtml(user.social_platform)}</span>` : ''}</td><td>${user.balance || 0}</td>
+          <td><span class="status status-${escapeHtml(user.status)}">${escapeHtml(statusLabels[user.status] || user.status)}</span>${user.review_note ? `<br><span class="muted">${escapeHtml(user.review_note)}</span>` : ''}</td>
+          <td><div class="admin-actions">
+            ${user.status === 'pending' ? `<button class="btn btn-approve" data-review="${escapeHtml(user.id)}" data-decision="approve" type="button">Terima</button><button class="btn btn-reject" data-review="${escapeHtml(user.id)}" data-decision="reject" type="button">Tolak</button>` : ''}
+            ${['active', 'limited', 'blocked'].includes(user.status) ? `<button class="btn btn-ghost" data-user="${escapeHtml(user.id)}" data-status="active" type="button">Aktif</button><button class="btn btn-ghost" data-user="${escapeHtml(user.id)}" data-status="limited" type="button">Batasi</button><button class="btn btn-ghost" data-user="${escapeHtml(user.id)}" data-status="blocked" type="button">Blokir</button>` : ''}
+            ${user.status === 'rejected' ? '<span class="muted">Dapat daftar ulang</span>' : ''}
+          </div></td></tr>`).join('') : '<tr><td colspan="5">Belum ada pengguna.</td></tr>';
+        document.querySelectorAll('[data-report]').forEach((button) => button.addEventListener('click', () => action({ action: 'report_status', report_id: button.dataset.report, status: button.dataset.status }).catch((e) => toast(e.message, true))));
+        document.querySelectorAll('[data-post]').forEach((button) => button.addEventListener('click', () => action({ action: 'post_status', post_id: button.dataset.post, status: button.dataset.status }).catch((e) => toast(e.message, true))));
+        document.querySelectorAll('[data-user]').forEach((button) => button.addEventListener('click', () => action({ action: 'user_status', user_id: button.dataset.user, status: button.dataset.status }).catch((e) => toast(e.message, true))));
+        document.querySelectorAll('[data-review]').forEach((button) => button.addEventListener('click', async () => {
+          const approve = button.dataset.decision === 'approve';
+          const note = window.prompt(approve ? 'Catatan penerimaan (opsional):' : 'Alasan penolakan (akan ditampilkan saat pendaftar mencoba masuk):', '');
+          if (note === null) return;
+          if (!window.confirm(approve ? 'Terima pendaftaran ini dan aktifkan akunnya?' : 'Tolak pendaftaran ini?')) return;
+          try {
+            await action({ action: 'review_registration', user_id: button.dataset.review, decision: button.dataset.decision, review_note: note });
+          } catch (error) { toast(error.message, true); }
+        }));
+      }
+      async function loadDashboard() {
+        try { render(await api('/api/admin')); }
+        catch { $('loginPanel').classList.remove('hidden'); $('dashboard').classList.add('hidden'); }
+      }
+      $('adminLoginForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        try {
+          const data = await api('/api/admin', { method: 'POST', body: JSON.stringify({ action: 'login', password: $('adminPassword').value }) });
+          toast(data.message); await loadDashboard();
+        } catch (error) { toast(error.message, true); }
+      });
+      $('settingsForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const payload = { action: 'settings' };
+        new FormData(event.target).forEach((value, key) => { payload[key] = value; });
+        try { await action(payload); } catch (error) { toast(error.message, true); }
+      });
+      $('logoutButton').addEventListener('click', async () => {
+        try { await api('/api/admin', { method: 'POST', body: JSON.stringify({ action: 'logout' }) }); } catch {}
+        $('dashboard').classList.add('hidden'); $('loginPanel').classList.remove('hidden');
+      });
+      const adminNavLinks = [...document.querySelectorAll('[data-admin-nav]')];
+      function setActiveAdminNav(id) {
+        adminNavLinks.forEach((link) => link.classList.toggle('active', link.dataset.adminNav === id));
+      }
+      adminNavLinks.forEach((link) => link.addEventListener('click', () => setActiveAdminNav(link.dataset.adminNav)));
+      const adminSectionObserver = new IntersectionObserver((entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActiveAdminNav(visible.target.id);
+      }, { rootMargin: '-18% 0px -68% 0px', threshold: [0, .15, .4] });
+      document.querySelectorAll('.admin-section').forEach((section) => adminSectionObserver.observe(section));
+      loadDashboard();
+    </script>
+  </body>
+</html>

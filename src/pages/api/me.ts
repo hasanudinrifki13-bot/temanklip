@@ -1,0 +1,45 @@
+import type { APIRoute } from 'astro';
+import { ensureDb, getBalance, getCurrentUser, getSettings, json } from '../../lib/db';
+
+export const prerender = false;
+
+export const GET: APIRoute = async ({ request }) => {
+  try {
+    const db = await ensureDb();
+    const settings = await getSettings(db);
+    const user = await getCurrentUser(db, request);
+    if (!user) return json({ user: null, balance: 0, settings, my_posts: [], feedback_received: [] });
+
+    const [balance, myPosts, feedbackReceived] = await Promise.all([
+      getBalance(db, user.id),
+      db.execute({
+        sql: `SELECT p.*, COUNT(f.id) AS feedback_count
+              FROM posts p LEFT JOIN feedback f ON f.post_id = p.id
+              WHERE p.user_id = ?
+              GROUP BY p.id ORDER BY p.created_at DESC LIMIT 20`,
+        args: [user.id],
+      }),
+      db.execute({
+        sql: `SELECT f.id, f.aspect, f.body, f.helpful, f.created_at,
+                     p.title AS post_title, u.display_name AS from_name, u.username AS from_username
+              FROM feedback f
+              JOIN posts p ON p.id = f.post_id
+              JOIN users u ON u.id = f.user_id
+              WHERE p.user_id = ?
+              ORDER BY f.created_at DESC LIMIT 30`,
+        args: [user.id],
+      }),
+    ]);
+
+    return json({
+      user,
+      balance,
+      settings,
+      my_posts: myPosts.rows,
+      feedback_received: feedbackReceived.rows,
+    });
+  } catch (error) {
+    console.error(error);
+    return json({ error: 'Data pengguna gagal dimuat.' }, 500);
+  }
+};
