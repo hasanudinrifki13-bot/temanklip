@@ -19,7 +19,9 @@
     "check:turso": "node scripts/check-turso.mjs",
     "init:turso": "node scripts/init-turso.mjs",
     "deploy": "cf deploy",
-    "deploy:prebuilt": "cf deploy --prebuilt"
+    "deploy:prebuilt": "cf deploy --prebuilt",
+    "backup": "node scripts/backup-turso.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
   "type": "module",
   "version": "1.0.0"

@@ -74,6 +74,7 @@ export interface Settings {
   max_active_posts: number;
   pair_daily_limit: number;
   welcome_points: number;
+  show_demo_posts: number;
   announcement: string;
 }
 
@@ -87,6 +88,7 @@ const DEFAULT_SETTINGS: Settings = {
   max_active_posts: 2,
   pair_daily_limit: 2,
   welcome_points: 20,
+  show_demo_posts: 1,
   announcement: 'Beri masukan yang spesifik, kumpulkan poin, lalu tampilkan videomu di feed TemanKlip.',
 };
 
@@ -242,6 +244,48 @@ async function initialize(db: Client) {
     )`,
     `CREATE INDEX IF NOT EXISTS auth_otps_email_idx ON auth_otps(email, created_at DESC)`,
     `CREATE INDEX IF NOT EXISTS auth_otps_ip_idx ON auth_otps(request_ip_hash, created_at DESC)`,
+    `CREATE TABLE IF NOT EXISTS admin_sessions (
+      token_hash TEXT PRIMARY KEY,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      last_seen_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS rate_limits (
+      key_hash TEXT PRIMARY KEY,
+      action TEXT NOT NULL,
+      window_started_at TEXT NOT NULL,
+      count INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS notifications (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      type TEXT NOT NULL,
+      title TEXT NOT NULL,
+      body TEXT NOT NULL DEFAULT '',
+      link TEXT NOT NULL DEFAULT '/app',
+      read_at TEXT,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS notifications_user_idx ON notifications(user_id, read_at, created_at DESC)`,
+    `CREATE TABLE IF NOT EXISTS admin_audit_logs (
+      id TEXT PRIMARY KEY,
+      action TEXT NOT NULL,
+      detail TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS admin_audit_logs_created_idx ON admin_audit_logs(created_at DESC)`,
+    `CREATE TABLE IF NOT EXISTS password_reset_requests (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'pending',
+      code_hash TEXT,
+      code_expires_at TEXT,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS password_reset_user_idx ON password_reset_requests(user_id, status, created_at DESC)`,
     `CREATE TABLE IF NOT EXISTS risk_events (
       id TEXT PRIMARY KEY,
       user_id TEXT,
@@ -285,6 +329,13 @@ async function initialize(db: Client) {
     `CREATE INDEX IF NOT EXISTS posts_session_idx ON posts(display_session_id, session_date, status)`,
     `CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users(email) WHERE email IS NOT NULL`,
     `CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_unique ON users(google_sub) WHERE google_sub IS NOT NULL`,
+    `CREATE INDEX IF NOT EXISTS users_status_created_idx ON users(status, created_at DESC)`,
+    `CREATE INDEX IF NOT EXISTS users_whatsapp_idx ON users(whatsapp) WHERE whatsapp IS NOT NULL`,
+    `CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id, expires_at)`,
+    `CREATE INDEX IF NOT EXISTS posts_user_status_idx ON posts(user_id, status, created_at DESC)`,
+    `CREATE INDEX IF NOT EXISTS feedback_user_created_idx ON feedback(user_id, created_at DESC)`,
+    `CREATE INDEX IF NOT EXISTS feedback_normalized_idx ON feedback(user_id, normalized_body)`,
+    `CREATE INDEX IF NOT EXISTS reports_status_created_idx ON reports(status, created_at DESC)`,
   ], 'write');
 
   const now = new Date().toISOString();
@@ -307,8 +358,9 @@ async function initialize(db: Client) {
     ], 'write');
   }
 
+  const demoSeeded = await db.execute("SELECT value FROM settings WHERE key = 'demo_seeded'");
   const count = await db.execute('SELECT COUNT(*) AS total FROM posts');
-  if (Number(count.rows[0]?.total ?? 0) === 0) {
+  if (!demoSeeded.rows.length && Number(count.rows[0]?.total ?? 0) === 0) {
     const systemId = 'temanklip-system';
     const expires = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
     await db.batch([
@@ -337,7 +389,16 @@ async function initialize(db: Client) {
               VALUES ('demo-shopee', ?, 'shopee', 'https://shopee.co.id/', 'https://shopee.co.id/', 'demo-shopee', 'Contoh kartu Shopee Video: review produk yang jelas dan jujur', 'Affiliate', 'active', 1, ?, ?)`,
         args: [systemId, now, expires],
       },
+      {
+        sql: `INSERT OR IGNORE INTO settings(key, value, updated_at) VALUES ('demo_seeded', '1', ?)`,
+        args: [now],
+      },
     ], 'write');
+  } else if (!demoSeeded.rows.length) {
+    await db.execute({
+      sql: `INSERT OR IGNORE INTO settings(key, value, updated_at) VALUES ('demo_seeded', '1', ?)`,
+      args: [now],
+    });
   }
 }
 
@@ -429,7 +490,11 @@ export async function getDisplaySessionOptions(
 }
 
 export async function getSettings(db: Client): Promise<Settings> {
-  const result = await db.execute('SELECT key, value FROM settings');
+  const keys = Object.keys(DEFAULT_SETTINGS);
+  const result = await db.execute({
+    sql: `SELECT key, value FROM settings WHERE key IN (${keys.map(() => '?').join(',')})`,
+    args: keys,
+  });
   const values = { ...DEFAULT_SETTINGS } as Record<string, string | number>;
   for (const row of result.rows) {
     const key = String(row.key);
@@ -460,12 +525,76 @@ export function json(data: unknown, status = 200): Response {
 }
 
 export async function readJson(request: Request): Promise<Record<string, unknown>> {
+  const declared = Number(request.headers.get('content-length') ?? 0);
+  if (declared > 1_100_000) return { __too_large: true };
   try {
-    const value = await request.json();
+    const text = await request.text();
+    if (text.length > 1_100_000) return { __too_large: true };
+    const value = text ? JSON.parse(text) : {};
     return value && typeof value === 'object' ? value as Record<string, unknown> : {};
   } catch {
     return {};
   }
+}
+
+export function isSameOrigin(request: Request): boolean {
+  const origin = request.headers.get('origin');
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === new URL(request.url).host;
+  } catch {
+    return false;
+  }
+}
+
+export function requestIp(request: Request): string {
+  return request.headers.get('cf-connecting-ip')
+    ?? request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+    ?? 'unknown';
+}
+
+export async function checkRateLimit(
+  db: Client,
+  request: Request,
+  action: string,
+  identifier: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<boolean> {
+  const now = new Date();
+  const windowStart = new Date(Math.floor(now.getTime() / (windowSeconds * 1000)) * windowSeconds * 1000);
+  const secret = getEnv('SESSION_SECRET') ?? 'temanklip-local-secret';
+  const keyHash = await sha256(`${secret}:${action}:${requestIp(request)}:${identifier.toLowerCase()}:${windowStart.toISOString()}`);
+  const result = await db.execute({
+    sql: `INSERT INTO rate_limits(key_hash, action, window_started_at, count, updated_at)
+          VALUES (?, ?, ?, 1, ?)
+          ON CONFLICT(key_hash) DO UPDATE SET count = count + 1, updated_at = excluded.updated_at
+          RETURNING count`,
+    args: [keyHash, action, windowStart.toISOString(), now.toISOString()],
+  });
+  return Number(result.rows[0]?.count ?? 0) <= limit;
+}
+
+export async function notifyUser(
+  db: Client,
+  userId: string,
+  type: string,
+  title: string,
+  body = '',
+  link = '/app',
+): Promise<void> {
+  await db.execute({
+    sql: `INSERT INTO notifications(id, user_id, type, title, body, link, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    args: [crypto.randomUUID(), userId, type, title.slice(0, 140), body.slice(0, 500), link, new Date().toISOString()],
+  });
+}
+
+export async function auditAdmin(db: Client, action: string, detail = ''): Promise<void> {
+  await db.execute({
+    sql: 'INSERT INTO admin_audit_logs(id, action, detail, created_at) VALUES (?, ?, ?, ?)',
+    args: [crypto.randomUUID(), action, detail.slice(0, 500), new Date().toISOString()],
+  });
 }
 
 export function bytesToBase64Url(bytes: Uint8Array): string {
@@ -584,9 +713,10 @@ export function parseVideoUrl(input: string): ParsedVideo | null {
   }
   if (!['http:', 'https:'].includes(url.protocol)) return null;
   const host = url.hostname.toLowerCase().replace(/^www\./, '');
+  const isHost = (domain: string) => host === domain || host.endsWith(`.${domain}`);
   const path = url.pathname.replace(/\/+$/, '') || '/';
 
-  if (host === 'youtu.be' || host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
+  if (host === 'youtu.be' || isHost('youtube.com') || isHost('youtube-nocookie.com')) {
     let id = '';
     if (host === 'youtu.be') id = path.split('/').filter(Boolean)[0] ?? '';
     else if (path.startsWith('/shorts/') || path.startsWith('/live/') || path.startsWith('/embed/')) id = path.split('/')[2] ?? '';
@@ -601,7 +731,7 @@ export function parseVideoUrl(input: string): ParsedVideo | null {
     };
   }
 
-  if (host.endsWith('tiktok.com')) {
+  if (isHost('tiktok.com')) {
     const match = path.match(/\/video\/(\d{8,30})/);
     const shortId = path.split('/').filter(Boolean).join('-');
     const id = match?.[1] ?? (shortId ? `short-${shortId}` : '');
@@ -615,7 +745,7 @@ export function parseVideoUrl(input: string): ParsedVideo | null {
     };
   }
 
-  if (host.endsWith('facebook.com') || host === 'fb.watch' || host.endsWith('fb.com')) {
+  if (isHost('facebook.com') || host === 'fb.watch' || isHost('fb.com')) {
     const match = path.match(/\/(?:reel|videos|watch)\/(\d{5,30})/) ?? path.match(/\/(\d{8,30})$/);
     const id = match?.[1] ?? url.searchParams.get('v') ?? path.split('/').filter(Boolean).join('-');
     if (!id) return null;
@@ -629,7 +759,7 @@ export function parseVideoUrl(input: string): ParsedVideo | null {
     };
   }
 
-  if (host.endsWith('shopee.co.id') || host.endsWith('shopee.com') || host.endsWith('shp.ee') || host.includes('shopee.')) {
+  if (isHost('shopee.co.id') || isHost('shopee.com') || isHost('shopee.sg') || isHost('shopee.my') || isHost('shopee.ph') || isHost('shopee.vn') || isHost('shopee.co.th') || host === 'shp.ee') {
     const id = path.split('/').filter(Boolean).join('-') || host;
     if (!id) return null;
     return {
@@ -661,8 +791,6 @@ export function normalizeText(value: string): string {
 }
 
 export function startOfTodayIso(): string {
-  const now = new Date();
-  const jakarta = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
-  jakarta.setHours(0, 0, 0, 0);
-  return new Date(jakarta.getTime() - 7 * 60 * 60 * 1000).toISOString();
+  const parts = jakartaDateParts(new Date());
+  return jakartaDateTimeToUtc(parts.year, parts.month, parts.day, '00:00').toISOString();
 }

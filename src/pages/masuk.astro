@@ -8,8 +8,8 @@ export const prerender = false;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#a63a56" />
-    <meta name="description" content="Masuk atau daftar sebagai member TemanKlip untuk membuka portal operasi komunitas kreator." />
-    <title>Masuk Member — TemanKlip</title>
+    <meta name="description" content="Masuk atau daftar ke TemanKlip." />
+    <title>Masuk — TemanKlip</title>
     <link rel="icon" href="/logo.png" type="image/png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,59 +17,46 @@ export const prerender = false;
   </head>
   <body class="auth-body">
     <main class="auth-shell">
-      <a class="auth-back" href="/">← Kembali ke penjelasan TemanKlip</a>
+      <a class="auth-back" href="/">← Kembali</a>
       <section class="auth-card" aria-labelledby="authTitle">
         <div class="auth-brand">
           <img class="logo" src="/logo.png" alt="Logo TemanKlip" />
-          <div>
-            <strong>TemanKlip</strong>
-            <span>Saling dukung, saling bantu &amp; tumbuh konsisten bersama.</span>
-          </div>
+          <div><strong>TemanKlip</strong></div>
         </div>
-
-        <div class="auth-status-pill">
-          <span class="status-dot"></span>
-          <span>Portal member</span>
-          <span aria-hidden="true">·</span>
-          <span>Feed, poin, dan feedback terbuka setelah akun diterima admin</span>
-        </div>
-
-        <h1 id="authTitle">Selamat datang di TemanKlip</h1>
-        <p class="auth-lead">Daftar manual, lalu admin memeriksa data dan akun videomu. Setelah pendaftaran diterima, kamu bisa masuk dan membuka halaman operasi.</p>
+        <h1 id="authTitle">Masuk</h1>
 
         <div class="tabs auth-tabs" role="tablist" aria-label="Pilihan masuk atau daftar manual">
           <button id="loginTab" class="active" type="button">Masuk</button>
-          <button id="registerTab" type="button">Daftar manual</button>
+          <button id="registerTab" type="button">Daftar</button>
         </div>
 
         <form class="form" id="loginForm">
           <div class="field">
             <label for="loginUsername">Username</label>
-            <input id="loginUsername" autocomplete="username" placeholder="Username yang kamu daftarkan" required />
+            <input id="loginUsername" autocomplete="username" placeholder="Username member atau admin" required />
           </div>
           <div class="field">
             <label for="loginPassword">Password</label>
-            <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password akun TemanKlip" required />
-            <small>Akun hanya bisa masuk setelah pendaftaran diterima admin.</small>
+            <div class="password-wrap">
+              <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password" required />
+              <button class="password-toggle" type="button" data-password-toggle="loginPassword" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">👁️</button>
+            </div>
           </div>
-          <button class="btn btn-primary btn-block btn-large" type="submit">Masuk ke portal member</button>
-          <p class="auth-note">Belum diterima? Tunggu verifikasi admin, lalu coba masuk lagi.</p>
+          <button class="btn btn-primary btn-block btn-large" type="submit">Masuk</button>
+          <button class="auth-text-button" id="forgotButton" type="button">Lupa password?</button>
         </form>
 
         <form class="form hidden" id="registerForm">
-          <div class="manual-flow-note">
-            <strong>Alur pendaftaran manual</strong>
-            <span>1. Isi data dasar → 2. Admin memeriksa → 3. Diterima atau ditolak → 4. Jika diterima, login lalu lengkapi profil.</span>
-          </div>
+          <p class="auth-note">Pendaftaran diperiksa admin terlebih dahulu.</p>
           <div class="form-row">
             <div class="field">
               <label for="registerName">Nama tampilan</label>
-              <input id="registerName" autocomplete="name" placeholder="Nama yang tampil di feed" required />
+              <input id="registerName" autocomplete="name" placeholder="Nama tampilan" required />
             </div>
             <div class="field">
               <label for="registerUsername">Username</label>
               <input id="registerUsername" autocomplete="username" placeholder="huruf_kecil" required />
-              <small>Huruf kecil, angka, atau underscore.</small>
+              <small>Huruf kecil, angka, atau _</small>
             </div>
           </div>
           <div class="form-row">
@@ -80,40 +67,73 @@ export const prerender = false;
             <div class="field">
               <label for="registerWhatsapp">Nomor WhatsApp</label>
               <input id="registerWhatsapp" type="tel" autocomplete="tel" placeholder="081234567890" required />
-              <small>Untuk dihubungi admin bila data perlu dikonfirmasi.</small>
+              
             </div>
           </div>
           <div class="field">
             <label for="registerNote">Catatan untuk admin <span class="muted">(opsional)</span></label>
-            <textarea id="registerNote" maxlength="500" placeholder="Contoh: saya kreator edukasi dan siap memberi feedback setiap hari."></textarea>
+            <textarea id="registerNote" maxlength="500" placeholder="Opsional"></textarea>
           </div>
           <div class="form-row">
             <div class="field">
-              <label for="registerPassword">Buat password</label>
-              <input id="registerPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Minimal 8 karakter" required />
+              <label for="registerPassword">Password</label>
+              <div class="password-wrap">
+                <input id="registerPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Minimal 8 karakter" required />
+                <button class="password-toggle" type="button" data-password-toggle="registerPassword" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">👁️</button>
+              </div>
             </div>
             <div class="field">
               <label for="registerPasswordConfirm">Ulangi password</label>
-              <input id="registerPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Ulangi password" required />
+              <div class="password-wrap">
+                <input id="registerPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Ulangi password" required />
+                <button class="password-toggle" type="button" data-password-toggle="registerPasswordConfirm" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">👁️</button>
+              </div>
             </div>
           </div>
           <input id="registerWebsite" class="honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
           <label class="auth-agree">
             <input type="checkbox" required />
-            <span>Saya siap memberi masukan yang spesifik, menjaga amanah komunitas, dan tidak melakukan hit &amp; run.</span>
+            <span>Saya setuju dengan <a href="/syarat" target="_blank" rel="noreferrer">Syarat</a>, <a href="/privasi" target="_blank" rel="noreferrer">Privasi</a>, dan <a href="/aturan" target="_blank" rel="noreferrer">Aturan Komunitas</a>.</span>
           </label>
-          <button class="btn btn-primary btn-block btn-large" id="registerButton" type="submit">Kirim pendaftaran ke admin</button>
+          <button class="btn btn-primary btn-block btn-large" id="registerButton" type="submit">Daftar</button>
           <div class="registration-success hidden" id="registrationSuccess" role="status">
-            <strong>Pendaftaran terkirim.</strong>
-            <span>Status akunmu: <b>menunggu verifikasi admin</b>. Setelah diterima, masuk memakai username dan password yang baru kamu buat.</span>
+            <strong>Pendaftaran terkirim.</strong><span>Tunggu persetujuan admin.</span>
           </div>
-          <p class="auth-note">Poin selamat datang diberikan setelah pendaftaran diterima admin.</p>
         </form>
 
-        <div class="auth-admin-link">
-          <span>Pengelola komunitas?</span>
-          <a href="/admin">Masuk panel admin</a>
-        </div>
+        <form class="form hidden" id="forgotForm">
+          <div class="auth-form-head">
+            <strong>Lupa password</strong>
+            <button class="auth-text-button" id="backToLoginButton" type="button">Kembali masuk</button>
+          </div>
+          <p class="auth-note">Minta kode reset ke admin melalui WhatsApp terdaftar.</p>
+          <div class="field"><label for="resetUsername">Username</label><input id="resetUsername" autocomplete="username" required /></div>
+          <div class="form-row">
+            <div class="field"><label for="resetEmail">Email terdaftar</label><input id="resetEmail" type="email" autocomplete="email" required /></div>
+            <div class="field"><label for="resetWhatsapp">WhatsApp terdaftar</label><input id="resetWhatsapp" type="tel" autocomplete="tel" placeholder="081234567890" required /></div>
+          </div>
+          <button class="btn btn-ghost btn-block" id="resetRequestButton" type="submit">Minta kode reset</button>
+          <div class="auth-divider"><span>Sudah punya kode?</span></div>
+          <div class="field"><label for="resetCode">Kode reset dari admin</label><input id="resetCode" autocomplete="one-time-code" maxlength="8" placeholder="Contoh: AB12CD34" /></div>
+          <div class="form-row">
+            <div class="field">
+              <label for="resetPassword">Password baru</label>
+              <div class="password-wrap">
+                <input id="resetPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Minimal 8 karakter" />
+                <button class="password-toggle" type="button" data-password-toggle="resetPassword" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">👁️</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="resetPasswordConfirm">Ulangi password baru</label>
+              <div class="password-wrap">
+                <input id="resetPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Ulangi password" />
+                <button class="password-toggle" type="button" data-password-toggle="resetPasswordConfirm" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">👁️</button>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-block btn-large" id="resetConfirmButton" type="button">Reset password</button>
+        </form>
+
       </section>
     </main>
     <div class="toast" id="toast" role="status"></div>
@@ -140,27 +160,49 @@ export const prerender = false;
       }
       function showMode(mode) {
         const register = mode === 'daftar';
-        $('loginTab').classList.toggle('active', !register);
+        const forgot = mode === 'lupa';
+        $('authTitle').textContent = forgot ? 'Lupa password' : register ? 'Daftar' : 'Masuk';
+        $('loginTab').classList.toggle('active', !register && !forgot);
         $('registerTab').classList.toggle('active', register);
-        $('loginForm').classList.toggle('hidden', register);
+        $('loginForm').classList.toggle('hidden', register || forgot);
         $('registerForm').classList.toggle('hidden', !register);
+        $('forgotForm').classList.toggle('hidden', !forgot);
         const url = new URL(window.location.href);
         if (register) url.searchParams.set('mode', 'daftar');
+        else if (forgot) url.searchParams.set('mode', 'lupa');
         else url.searchParams.delete('mode');
         window.history.replaceState({}, '', url);
       }
       $('loginTab').addEventListener('click', () => showMode('masuk'));
       $('registerTab').addEventListener('click', () => showMode('daftar'));
-      showMode(new URLSearchParams(window.location.search).get('mode') === 'daftar' ? 'daftar' : 'masuk');
+      $('forgotButton').addEventListener('click', () => {
+        $('resetUsername').value = $('loginUsername').value;
+        showMode('lupa');
+      });
+      $('backToLoginButton').addEventListener('click', () => showMode('masuk'));
+      document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const input = $(button.dataset.passwordToggle);
+          const show = input.type === 'password';
+          input.type = show ? 'text' : 'password';
+          button.textContent = show ? '🙈' : '👁️';
+          button.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+          button.setAttribute('aria-pressed', String(show));
+          button.title = show ? 'Sembunyikan password' : 'Tampilkan password';
+          input.focus();
+        });
+      });
+      const initialMode = new URLSearchParams(window.location.search).get('mode');
+      showMode(initialMode === 'daftar' ? 'daftar' : initialMode === 'lupa' ? 'lupa' : 'masuk');
 
       $('loginForm').addEventListener('submit', async (event) => {
         event.preventDefault();
         try {
-          await api('/api/auth/login', {
+          const data = await api('/api/auth/login', {
             method: 'POST',
             body: JSON.stringify({ username: $('loginUsername').value, password: $('loginPassword').value }),
           });
-          window.location.href = '/app';
+          window.location.href = data.redirect || '/app';
         } catch (error) {
           toast(error.message, true);
         }
@@ -195,8 +237,46 @@ export const prerender = false;
         } catch (error) {
           toast(error.message, true);
           button.disabled = false;
-          button.textContent = 'Kirim pendaftaran ke admin';
+          button.textContent = 'Daftar';
         }
+      });
+
+      $('forgotForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = $('resetRequestButton');
+        button.disabled = true;
+        try {
+          const data = await api('/api/auth/reset', { method: 'POST', body: JSON.stringify({
+            action: 'request',
+            username: $('resetUsername').value,
+            email: $('resetEmail').value,
+            whatsapp: $('resetWhatsapp').value,
+          })});
+          toast(data.message);
+        } catch (error) { toast(error.message, true); }
+        finally { button.disabled = false; }
+      });
+      $('resetConfirmButton').addEventListener('click', async () => {
+        if ($('resetPassword').value !== $('resetPasswordConfirm').value) {
+          toast('Password baru dan ulangannya tidak sama.', true);
+          return;
+        }
+        const button = $('resetConfirmButton');
+        button.disabled = true;
+        try {
+          const data = await api('/api/auth/reset', { method: 'POST', body: JSON.stringify({
+            action: 'confirm',
+            username: $('resetUsername').value,
+            code: $('resetCode').value,
+            new_password: $('resetPassword').value,
+            confirm_password: $('resetPasswordConfirm').value,
+          })});
+          toast(data.message);
+          $('loginUsername').value = $('resetUsername').value;
+          $('loginPassword').value = '';
+          showMode('masuk');
+        } catch (error) { toast(error.message, true); }
+        finally { button.disabled = false; }
       });
 
       api('/api/me').then((data) => {

@@ -30,6 +30,7 @@ export const prerender = false;
           <a href="#share" data-member-nav="share"><span class="member-menu-icon">＋</span><span>Share Link</span></a>
           <a href="#videoku" data-member-nav="videoku"><span class="member-menu-icon">▷</span><span>Videoku</span><b class="member-badge" id="sidebarVideoBadge">0</b></a>
           <a href="#feedback" data-member-nav="feedback"><span class="member-menu-icon">✎</span><span>Feedback Masuk</span><b class="member-badge muted" id="sidebarFeedbackBadge">0</b></a>
+          <a href="#notifikasi" data-member-nav="notifikasi"><span class="member-menu-icon">◔</span><span>Notifikasi</span><b class="member-badge" id="sidebarNotificationBadge">0</b></a>
           <a href="#profil" data-member-nav="profil"><span class="member-menu-icon">◉</span><span>Profil</span></a>
           <span class="member-menu-label">Website</span>
           <a href="/"><span class="member-menu-icon">i</span><span>Halaman Penjelasan</span></a>
@@ -107,6 +108,7 @@ export const prerender = false;
               <span id="feedCount">Memuat video...</span>
             </div>
             <div class="feed" id="feedList" aria-live="polite"></div>
+            <button class="btn btn-ghost btn-block hidden" id="loadMoreFeedButton" type="button">Muat video berikutnya</button>
           </section>
         </section>
 
@@ -158,6 +160,14 @@ export const prerender = false;
           </section>
         </section>
 
+        <section class="member-panel" id="notifikasi" data-member-panel="notifikasi">
+          <section class="panel">
+            <div class="section-head"><h2>Notifikasi</h2><button class="btn btn-ghost" id="readAllNotificationsButton" type="button">Tandai semua dibaca</button></div>
+            <div class="mini-list" id="notificationList"></div>
+            <button class="btn btn-ghost btn-block hidden" id="loadMoreNotificationsButton" type="button">Muat notifikasi berikutnya</button>
+          </section>
+        </section>
+
         <section class="member-panel" id="profil" data-member-panel="profil">
           <div class="member-profile-layout">
             <section class="panel">
@@ -176,8 +186,22 @@ export const prerender = false;
                 <button class="btn btn-primary btn-block" type="button" data-member-jump="cari-poin">Cari poin</button>
                 <button class="btn btn-coral btn-block" id="shareButton" type="button">Share link video</button>
               </div>
+              <h3>Riwayat poin</h3>
+              <div class="mini-list" id="pointHistory"></div>
             </section>
           </div>
+          <section class="panel" style="margin-top:18px">
+            <div class="section-head"><h2>Keamanan akun</h2><span>Password & perangkat</span></div>
+            <form class="form" id="changePasswordForm">
+              <div class="form-row">
+                <div class="field"><label for="currentPassword">Password saat ini</label><div class="password-wrap"><input id="currentPassword" type="password" autocomplete="current-password" required /><button class="password-toggle" type="button" data-password-toggle="currentPassword" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">👁️</button></div></div>
+                <div class="field"><label for="newPassword">Password baru</label><div class="password-wrap"><input id="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required /><button class="password-toggle" type="button" data-password-toggle="newPassword" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">👁️</button></div></div>
+                <div class="field"><label for="confirmPassword">Ulangi password baru</label><div class="password-wrap"><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required /><button class="password-toggle" type="button" data-password-toggle="confirmPassword" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">👁️</button></div></div>
+              </div>
+              <button class="btn btn-primary" type="submit">Ganti password</button>
+              <button class="btn btn-ghost" id="logoutAllButton" type="button">Keluar dari semua perangkat</button>
+            </form>
+          </section>
         </section>
       </section>
     </div>
@@ -255,11 +279,11 @@ export const prerender = false;
     </div>
 
     <nav class="member-bottom-nav hidden" id="memberBottomNav" aria-label="Navigasi bawah portal member">
-      <a class="active" href="#beranda" data-member-nav="beranda"><span>⌂</span><small>Beranda</small></a>
-      <a href="#cari-poin" data-member-nav="cari-poin"><span>◈</span><small>Cari Poin</small></a>
-      <a class="member-bottom-share" href="#share" data-member-nav="share"><span>＋</span><small>Share</small></a>
-      <a href="#videoku" data-member-nav="videoku"><span>▷</span><small>Videoku</small><b id="bottomVideoBadge">0</b></a>
-      <button id="memberBottomMenuButton" type="button" aria-label="Buka menu lainnya" aria-expanded="false"><span>▦</span><small>Menu</small><b id="bottomFeedbackBadge">0</b></button>
+      <a class="active" href="#beranda" data-member-nav="beranda"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1Z"/></svg></span><small>Beranda</small></a>
+      <a href="#cari-poin" data-member-nav="cari-poin"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.2c-.7-.8-1.7-1.2-3-1.2-1.8 0-3 .9-3 2.2 0 3 6 1.5 6 4 0 1.3-1.3 2.3-3 2.3-1.4 0-2.5-.5-3.2-1.4"/></svg></span><small>Cari Poin</small></a>
+      <a class="member-bottom-share" href="#share" data-member-nav="share"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><small>Share</small></a>
+      <a href="#videoku" data-member-nav="videoku"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg></span><small>Videoku</small><b id="bottomVideoBadge">0</b></a>
+      <button id="memberBottomMenuButton" type="button" aria-label="Buka menu lainnya" aria-expanded="false"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span><small>Menu</small><b id="bottomFeedbackBadge">0</b></button>
     </nav>
 
     <div class="member-menu-sheet-backdrop hidden" id="memberMenuSheet">
@@ -271,6 +295,7 @@ export const prerender = false;
         </div>
         <div class="member-menu-sheet-grid">
           <a href="#feedback" data-member-nav="feedback"><span>✎</span><strong>Feedback Masuk</strong><small>Masukan untuk videomu</small><b id="sheetFeedbackBadge">0</b></a>
+          <a href="#notifikasi" data-member-nav="notifikasi"><span>◔</span><strong>Notifikasi</strong><small>Info akun, poin, dan video</small><b id="sheetNotificationBadge">0</b></a>
           <a href="#profil" data-member-nav="profil"><span>◉</span><strong>Profil & Poin</strong><small>Identitas dan saldo poin</small></a>
           <a href="/"><span>i</span><strong>Halaman Penjelasan</strong><small>Fungsi dan alur TemanKlip</small></a>
         </div>
@@ -291,6 +316,12 @@ export const prerender = false;
         niche: 'all',
         aspect: 'Hook',
         sessions: [],
+        feedPage: 1,
+        feedHasMore: false,
+        notifications: [],
+        notificationPage: 1,
+        notificationsHasMore: false,
+        unreadNotifications: 0,
       };
 
       const $ = (id) => document.getElementById(id);
@@ -444,6 +475,17 @@ export const prerender = false;
             ${item.helpful ? '<p><strong>Sudah ditandai membantu</strong></p>' : `<button class="btn btn-ghost" data-helpful="${escapeHtml(item.id)}" type="button">Tandai sangat membantu</button>`}
           </article>`).join('') : '<p class="muted small">Feedback untuk videomu akan muncul di sini.</p>';
 
+        const history = data.point_history || [];
+        $('pointHistory').innerHTML = history.length ? history.map((item) => `
+          <article class="mini-item">
+            <strong class="point-history-amount ${Number(item.amount) >= 0 ? 'positive' : 'negative'}">${Number(item.amount) > 0 ? '+' : ''}${escapeHtml(item.amount)} poin</strong>
+            <p>${escapeHtml(item.note || item.kind)} · ${escapeHtml(new Date(item.created_at).toLocaleString('id-ID'))}</p>
+          </article>`).join('') : '<p class="muted small">Belum ada riwayat poin.</p>';
+        state.unreadNotifications = data.unread_notifications || 0;
+        $('sidebarNotificationBadge').textContent = state.unreadNotifications;
+        $('sheetNotificationBadge').textContent = state.unreadNotifications;
+        if (state.unreadNotifications > 0) $('bottomFeedbackBadge').textContent = state.unreadNotifications;
+
         document.querySelectorAll('[data-helpful]').forEach((button) => {
           button.addEventListener('click', async () => {
             try {
@@ -536,12 +578,44 @@ export const prerender = false;
         renderProfile(data);
       }
 
-      async function loadFeed() {
+      async function loadFeed(append = false) {
+        if (!append) state.feedPage = 1;
         $('feedCount').textContent = 'Memuat video...';
-        const params = new URLSearchParams({ platform: state.platform, niche: state.niche });
+        const params = new URLSearchParams({ platform: state.platform, niche: state.niche, page: String(state.feedPage) });
         const data = await api(`/api/posts?${params}`);
-        state.posts = data.posts;
+        state.posts = append ? [...state.posts, ...data.posts] : data.posts;
+        state.feedHasMore = Boolean(data.has_more);
+        $('loadMoreFeedButton').classList.toggle('hidden', !state.feedHasMore);
         renderFeed();
+      }
+      function renderNotifications() {
+        $('notificationList').innerHTML = state.notifications.length ? state.notifications.map((item) => `
+          <article class="mini-item notification-item ${item.read_at ? '' : 'unread'}">
+            <strong>${escapeHtml(item.title)}</strong>
+            <p>${escapeHtml(item.body)}</p>
+            <p>${escapeHtml(new Date(item.created_at).toLocaleString('id-ID'))}</p>
+            ${item.read_at ? '' : `<button class="btn btn-ghost" data-read-notification="${escapeHtml(item.id)}" type="button">Tandai dibaca</button>`}
+          </article>`).join('') : '<p class="muted small">Belum ada notifikasi.</p>';
+        $('loadMoreNotificationsButton').classList.toggle('hidden', !state.notificationsHasMore);
+        document.querySelectorAll('[data-read-notification]').forEach((button) => {
+          button.addEventListener('click', async () => {
+            try {
+              await api('/api/notifications', { method: 'PATCH', body: JSON.stringify({ id: button.dataset.readNotification }) });
+              await loadNotifications();
+              await loadMe();
+            } catch (error) { toast(error.message, true); }
+          });
+        });
+      }
+      async function loadNotifications(append = false) {
+        if (!append) state.notificationPage = 1;
+        const data = await api(`/api/notifications?page=${state.notificationPage}`);
+        state.notifications = append ? [...state.notifications, ...data.notifications] : data.notifications;
+        state.notificationsHasMore = Boolean(data.has_more);
+        state.unreadNotifications = data.unread || 0;
+        $('sidebarNotificationBadge').textContent = state.unreadNotifications;
+        $('sheetNotificationBadge').textContent = state.unreadNotifications;
+        renderNotifications();
       }
 
       async function refreshAll() {
@@ -556,6 +630,7 @@ export const prerender = false;
           $('memberBottomNav').classList.remove('hidden');
           showMemberTab(window.location.hash.replace('#', '') || 'beranda', false);
           await loadFeed();
+          await loadNotifications();
         } catch (error) {
           $('feedList').innerHTML = `<div class="empty-feed"><div><h2>Database belum terhubung</h2><p>${escapeHtml(error.message)} Periksa TURSO_DATABASE_URL dan TURSO_AUTH_TOKEN di environment Cloudflare.</p></div></div>`;
           $('feedCount').textContent = 'Belum terhubung';
@@ -577,6 +652,51 @@ export const prerender = false;
         try { await loadFeed(); } catch (error) { toast(error.message, true); }
       });
       $('refreshButton').addEventListener('click', refreshAll);
+      $('loadMoreFeedButton').addEventListener('click', async () => {
+        state.feedPage += 1;
+        try { await loadFeed(true); } catch (error) { toast(error.message, true); }
+      });
+      $('loadMoreNotificationsButton').addEventListener('click', async () => {
+        state.notificationPage += 1;
+        try { await loadNotifications(true); } catch (error) { toast(error.message, true); }
+      });
+      $('readAllNotificationsButton').addEventListener('click', async () => {
+        try {
+          await api('/api/notifications', { method: 'PATCH', body: JSON.stringify({ all: true }) });
+          await loadNotifications();
+          await loadMe();
+        } catch (error) { toast(error.message, true); }
+      });
+      document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const input = $(button.dataset.passwordToggle);
+          const show = input.type === 'password';
+          input.type = show ? 'text' : 'password';
+          button.textContent = show ? '🙈' : '👁️';
+          button.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+          button.setAttribute('aria-pressed', String(show));
+          button.title = show ? 'Sembunyikan password' : 'Tampilkan password';
+        });
+      });
+      $('changePasswordForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        try {
+          const data = await api('/api/account/password', { method: 'POST', body: JSON.stringify({
+            current_password: $('currentPassword').value,
+            new_password: $('newPassword').value,
+            confirm_password: $('confirmPassword').value,
+          })});
+          event.target.reset();
+          toast(data.message);
+        } catch (error) { toast(error.message, true); }
+      });
+      $('logoutAllButton').addEventListener('click', async () => {
+        try {
+          const data = await api('/api/account/logout-all', { method: 'POST', body: '{}' });
+          toast(data.message);
+          window.location.href = '/masuk';
+        } catch (error) { toast(error.message, true); }
+      });
       $('shareButton').addEventListener('click', () => openShareModal());
       $('quickShareButton').addEventListener('click', () => openShareModal());
       $('memberHeaderProfile').addEventListener('click', () => showMemberTab('profil'));
@@ -658,6 +778,7 @@ export const prerender = false;
         share: ['Share Link', 'Pilih sesi tampil dan masukkan link videomu ke kuota sesi.'],
         videoku: ['Videoku', 'Pantau video aktif, terjadwal, dan yang sudah selesai.'],
         feedback: ['Feedback Masuk', 'Baca masukan member lain untuk videomu.'],
+        notifikasi: ['Notifikasi', 'Info pendaftaran, feedback, poin, sesi, dan status video.'],
         profil: ['Profil & Poin', 'Kelola identitas akun dan lihat saldo poinmu.'],
       };
       function closeMemberMenuSheet() {
@@ -677,7 +798,7 @@ export const prerender = false;
           link.setAttribute('aria-current', active ? 'page' : 'false');
         });
         memberPanels.forEach((panel) => panel.classList.toggle('active', panel.dataset.memberPanel === id));
-        $('memberBottomMenuButton').classList.toggle('active', ['feedback', 'profil'].includes(id));
+        $('memberBottomMenuButton').classList.toggle('active', ['feedback', 'notifikasi', 'profil'].includes(id));
         const [title, description] = memberTabMeta[id];
         $('memberPageTitle').textContent = title;
         $('memberPageDescription').textContent = description;

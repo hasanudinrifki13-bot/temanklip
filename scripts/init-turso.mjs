@@ -33,6 +33,12 @@ const schema = [
   "CREATE TABLE IF NOT EXISTS auth_otps (\n      id TEXT PRIMARY KEY,\n      email TEXT NOT NULL COLLATE NOCASE,\n      code_hash TEXT NOT NULL,\n      purpose TEXT NOT NULL,\n      display_name TEXT,\n      username TEXT,\n      niche TEXT,\n      attempts INTEGER NOT NULL DEFAULT 0,\n      request_ip_hash TEXT,\n      expires_at TEXT NOT NULL,\n      consumed_at TEXT,\n      created_at TEXT NOT NULL\n    )",
   "CREATE INDEX IF NOT EXISTS auth_otps_email_idx ON auth_otps(email, created_at DESC)",
   "CREATE INDEX IF NOT EXISTS auth_otps_ip_idx ON auth_otps(request_ip_hash, created_at DESC)",
+  "CREATE TABLE IF NOT EXISTS admin_sessions (token_hash TEXT PRIMARY KEY, expires_at TEXT NOT NULL, created_at TEXT NOT NULL, last_seen_at TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS rate_limits (key_hash TEXT PRIMARY KEY, action TEXT NOT NULL, window_started_at TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS notifications (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, type TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '/app', read_at TEXT, created_at TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS notifications_user_idx ON notifications(user_id, read_at, created_at DESC)",
+  "CREATE TABLE IF NOT EXISTS admin_audit_logs (id TEXT PRIMARY KEY, action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS password_reset_requests (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, status TEXT NOT NULL DEFAULT 'pending', code_hash TEXT, code_expires_at TEXT, attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS risk_events (\n      id TEXT PRIMARY KEY,\n      user_id TEXT,\n      kind TEXT NOT NULL,\n      detail TEXT NOT NULL DEFAULT '',\n      created_at TEXT NOT NULL\n    )"
 ];
 const defaults = {
@@ -45,6 +51,7 @@ const defaults = {
   max_active_posts: '2',
   pair_daily_limit: '2',
   welcome_points: '20',
+  show_demo_posts: '1',
   announcement: 'Beri masukan yang spesifik, kumpulkan poin, lalu tampilkan videomu di feed TemanKlip.',
 };
 
@@ -85,6 +92,13 @@ try {
     'CREATE INDEX IF NOT EXISTS posts_session_idx ON posts(display_session_id, session_date, status)',
     'CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users(email) WHERE email IS NOT NULL',
     'CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_unique ON users(google_sub) WHERE google_sub IS NOT NULL',
+    'CREATE INDEX IF NOT EXISTS users_status_created_idx ON users(status, created_at DESC)',
+    'CREATE INDEX IF NOT EXISTS users_whatsapp_idx ON users(whatsapp) WHERE whatsapp IS NOT NULL',
+    'CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id, expires_at)',
+    'CREATE INDEX IF NOT EXISTS posts_user_status_idx ON posts(user_id, status, created_at DESC)',
+    'CREATE INDEX IF NOT EXISTS feedback_user_created_idx ON feedback(user_id, created_at DESC)',
+    'CREATE INDEX IF NOT EXISTS feedback_normalized_idx ON feedback(user_id, normalized_body)',
+    'CREATE INDEX IF NOT EXISTS reports_status_created_idx ON reports(status, created_at DESC)',
   ], 'write');
   const now = new Date().toISOString();
   for (const [key, value] of Object.entries(defaults)) {

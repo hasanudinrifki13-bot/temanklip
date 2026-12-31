@@ -33,6 +33,7 @@ export const prerender = false;
           <a href="#sesi" data-admin-nav="sesi" title="Kelola Sesi"><span class="admin-menu-icon">◷</span><span class="admin-menu-text">Kelola Sesi</span></a>
           <a href="#laporan" data-admin-nav="laporan" title="Kelola Laporan"><span class="admin-menu-icon">!</span><span class="admin-menu-text">Kelola Laporan</span><b class="admin-badge muted-badge js-report-badge" id="sidebarReportBadge">0</b></a>
           <a href="#pengaturan" data-admin-nav="pengaturan" title="Pengaturan poin"><span class="admin-menu-icon">⚙</span><span class="admin-menu-text">Pengaturan poin</span></a>
+          <a href="#audit" data-admin-nav="audit" title="Riwayat admin"><span class="admin-menu-icon">≡</span><span class="admin-menu-text">Riwayat admin</span></a>
 
           <span class="admin-menu-label">Website</span>
           <a href="/" title="Halaman penjelasan"><span class="admin-menu-icon">i</span><span class="admin-menu-text">Halaman penjelasan</span></a>
@@ -58,13 +59,9 @@ export const prerender = false;
 
       <section class="panel admin-login-panel" id="loginPanel">
         <img class="admin-login-logo" src="/logo.png" alt="Logo TemanKlip" />
-        <span class="eyebrow">Khusus admin</span>
-        <h1 style="font-size:42px">Masuk panel admin</h1>
-        <p class="lead">Panel ini khusus pengelola komunitas. Tidak ada username, hanya password admin yang diatur pemilik website.</p>
-        <form class="form" id="adminLoginForm" style="margin-top:20px">
-          <div class="field"><label for="adminPassword">Password admin</label><input id="adminPassword" type="password" autocomplete="current-password" required /></div>
-          <button class="btn btn-primary btn-block" type="submit">Masuk admin</button>
-        </form>
+        <span class="eyebrow">Panel admin</span>
+        <h1 style="font-size:42px">Memeriksa sesi admin...</h1>
+        <p class="lead">Jika belum masuk, kamu akan diarahkan ke halaman login TemanKlip.</p>
       </section>
 
       <section id="dashboard" class="hidden">
@@ -78,14 +75,31 @@ export const prerender = false;
               <button type="button" data-admin-jump="postingan"><strong>Kelola postingan</strong><span>Aktifkan, sembunyikan, atau hapus video dari feed.</span></button>
               <button type="button" data-admin-jump="sesi"><strong>Kelola sesi</strong><span>Atur jam tampil harian dan kuota tiap sesi.</span></button>
               <button type="button" data-admin-jump="laporan"><strong>Kelola laporan</strong><span>Periksa dan selesaikan laporan member.</span></button>
+              <button type="button" data-admin-jump="audit"><strong>Reset password & riwayat</strong><span>Buat kode reset member dan lihat aktivitas admin.</span></button>
             </div>
           </section>
         </section>
 
         <section class="panel admin-section admin-tab-panel" id="verifikasi" data-admin-panel="verifikasi">
           <div class="section-head"><h2>Pendaftaran menunggu verifikasi</h2><span id="pendingCount">0 pendaftar</span></div>
-          <p class="lead" style="font-size:15px;margin-top:10px">Periksa data dasar dan WhatsApp pendaftar. Platform, niche, dan link akun video baru dilengkapi member setelah diterima. Terima jika sesuai; tolak bila data tidak valid.</p>
-          <div class="pending-grid" id="pendingGrid"></div>
+          <p class="lead" style="font-size:15px;margin-top:10px">Periksa data dasar dan WhatsApp pendaftar. Platform, niche, dan link akun video baru dilengkapi member setelah diterima.</p>
+          <div class="pending-toolbar">
+            <span id="pendingSelectedCount">0 dipilih</span>
+            <div>
+              <button class="btn btn-ghost" id="rejectSelectedButton" type="button" disabled>Tolak terpilih</button>
+              <button class="btn btn-approve" id="approveSelectedButton" type="button" disabled>✓ Terima terpilih</button>
+              <button class="btn btn-primary" id="approveAllButton" type="button" disabled>✓ Verifikasi semua</button>
+            </div>
+          </div>
+          <div class="table-wrap pending-table-wrap">
+            <table class="pending-table">
+              <thead><tr>
+                <th class="pending-check"><input id="pendingSelectAll" type="checkbox" aria-label="Pilih semua pendaftar" /></th>
+                <th>Pendaftar</th><th>Kontak</th><th>Catatan</th><th>Tanggal daftar</th><th>Status</th><th>Aksi</th>
+              </tr></thead>
+              <tbody id="pendingBody"></tbody>
+            </table>
+          </div>
         </section>
 
         <section class="panel admin-section admin-tab-panel" id="pengaturan" data-admin-panel="pengaturan">
@@ -101,6 +115,7 @@ export const prerender = false;
               <div class="field"><label>Maksimal link aktif</label><input name="max_active_posts" type="number" min="1" /></div>
               <div class="field"><label>Batas poin per kreator/hari</label><input name="pair_daily_limit" type="number" min="0" /></div>
               <div class="field"><label>Poin selamat datang</label><input name="welcome_points" type="number" min="0" /></div>
+              <div class="field"><label>Kartu contoh di feed</label><select name="show_demo_posts"><option value="1">Tampilkan</option><option value="0">Sembunyikan</option></select><small>Matikan saat komunitas sudah berjalan.</small></div>
             </div>
             <div class="field"><label>Pengumuman komunitas</label><textarea name="announcement" maxlength="240"></textarea></div>
             <button class="btn btn-primary" type="submit">Simpan pengaturan</button>
@@ -125,6 +140,7 @@ export const prerender = false;
                 </div>
               </div>
               <div class="settings-grid admin-profile-fields">
+                <div class="field"><label for="adminUsernameProfile">Username login</label><input id="adminUsernameProfile" name="username" maxlength="24" autocomplete="username" placeholder="admin" required /><small>Huruf kecil, angka, atau underscore. Dipakai saat login admin berikutnya.</small></div>
                 <div class="field"><label for="adminDisplayName">Nama admin</label><input id="adminDisplayName" name="display_name" maxlength="60" required /></div>
                 <div class="field"><label for="adminRoleLabel">Jabatan / peran</label><input id="adminRoleLabel" name="role_label" maxlength="80" required /></div>
                 <div class="field"><label for="adminEmail">Email</label><input id="adminEmail" name="email" type="email" maxlength="254" placeholder="admin@contoh.id" /></div>
@@ -138,9 +154,9 @@ export const prerender = false;
               <div class="admin-password-icon" aria-hidden="true">⚿</div>
               <h3>Ganti password admin</h3>
               <p>Password baru langsung berlaku untuk login berikutnya. Sesi admin yang sedang terbuka tetap aman.</p>
-              <div class="field"><label for="currentAdminPassword">Password saat ini</label><input id="currentAdminPassword" type="password" autocomplete="current-password" required /></div>
-              <div class="field"><label for="newAdminPassword">Password baru</label><input id="newAdminPassword" type="password" autocomplete="new-password" minlength="8" required /><small>Minimal 8 karakter.</small></div>
-              <div class="field"><label for="confirmAdminPassword">Ulangi password baru</label><input id="confirmAdminPassword" type="password" autocomplete="new-password" minlength="8" required /></div>
+              <div class="field"><label for="currentAdminPassword">Password saat ini</label><div class="password-wrap"><input id="currentAdminPassword" type="password" autocomplete="current-password" required /><button class="password-toggle" type="button" data-password-toggle="currentAdminPassword" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">👁️</button></div></div>
+              <div class="field"><label for="newAdminPassword">Password baru</label><div class="password-wrap"><input id="newAdminPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required /><button class="password-toggle" type="button" data-password-toggle="newAdminPassword" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">👁️</button></div><small>Minimal 8 karakter.</small></div>
+              <div class="field"><label for="confirmAdminPassword">Ulangi password baru</label><div class="password-wrap"><input id="confirmAdminPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required /><button class="password-toggle" type="button" data-password-toggle="confirmAdminPassword" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">👁️</button></div></div>
               <button class="btn btn-primary btn-block" type="submit">Reset password</button>
             </form>
           </div>
@@ -172,27 +188,38 @@ export const prerender = false;
 
         <section class="panel admin-section admin-tab-panel" id="laporan" data-admin-panel="laporan">
           <div class="section-head"><h2>Kelola laporan</h2><span>Moderasi</span></div>
+          <div class="admin-toolbar"><input id="reportSearch" type="search" placeholder="Cari video, pelapor, atau alasan..." /><select id="reportStatusFilter"><option value="all">Semua status</option><option value="open">Terbuka</option><option value="resolved">Selesai</option><option value="rejected">Ditolak</option></select><button class="btn btn-ghost" id="reportSearchButton" type="button">Cari</button></div>
           <div class="table-wrap" style="margin-top:16px"><table><thead><tr><th>Video</th><th>Pelapor</th><th>Alasan</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="reportsBody"></tbody></table></div>
+          <div class="admin-pagination"><button class="btn btn-ghost" id="adminPrevPage" type="button">Sebelumnya</button><span id="adminPageLabel">Halaman 1</span><button class="btn btn-ghost" id="adminNextPage" type="button">Berikutnya</button></div>
         </section>
 
         <section class="panel admin-section admin-tab-panel" id="postingan" data-admin-panel="postingan">
           <div class="section-head"><h2>Kelola postingan</h2><span>Feed dan arsip</span></div>
+          <div class="admin-toolbar"><input id="postSearch" type="search" placeholder="Cari judul atau kreator..." /><select id="postStatusFilter"><option value="all">Semua status</option><option value="active">Aktif</option><option value="scheduled">Terjadwal</option><option value="hidden">Disembunyikan</option><option value="removed">Dihapus</option><option value="expired">Selesai</option></select><button class="btn btn-ghost" id="postSearchButton" type="button">Cari</button></div>
           <div class="table-wrap" style="margin-top:16px"><table><thead><tr><th>Video</th><th>Kreator</th><th>Platform</th><th>Sesi tampil</th><th>Feedback</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="postsBody"></tbody></table></div>
         </section>
 
         <section class="panel admin-section admin-tab-panel" id="pengguna" data-admin-panel="pengguna">
           <div class="section-head"><h2>Kelola pengguna</h2><span>Saldo dan status akun</span></div>
+          <div class="admin-toolbar"><input id="userSearch" type="search" placeholder="Cari nama, username, email, atau WhatsApp..." /><select id="userStatusFilter"><option value="all">Semua status</option><option value="pending">Menunggu</option><option value="active">Aktif</option><option value="limited">Dibatasi</option><option value="blocked">Diblokir</option><option value="rejected">Ditolak</option></select><button class="btn btn-ghost" id="userSearchButton" type="button">Cari</button></div>
           <div class="table-wrap" style="margin-top:16px"><table><thead><tr><th>Pengguna</th><th>Niche</th><th>Poin</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="usersBody"></tbody></table></div>
+        </section>
+        <section class="panel admin-section admin-tab-panel" id="audit" data-admin-panel="audit">
+          <div class="section-head"><h2>Reset password member</h2><span id="resetRequestCount">0 permintaan</span></div>
+          <p class="lead" style="font-size:15px">Buat kode sekali pakai, lalu kirim ke WhatsApp member yang terdaftar. Kode berlaku 30 menit.</p>
+          <div class="mini-list" id="resetRequestList"></div>
+          <div class="section-head" style="margin-top:28px"><h2>Riwayat aktivitas admin</h2><span>50 terakhir</span></div>
+          <div class="mini-list" id="auditLogList"></div>
         </section>
       </section>
       </div>
     </main>
     <nav class="admin-bottom-nav" aria-label="Navigasi admin di HP">
-      <a class="active" href="#ringkasan" data-admin-nav="ringkasan"><span class="admin-bottom-icon">⌂</span><span>Dashboard</span></a>
-      <a href="#verifikasi" data-admin-nav="verifikasi"><span class="admin-bottom-icon">✓</span><span>Verifikasi</span><b class="admin-bottom-badge js-pending-badge">0</b></a>
-      <a href="#pengguna" data-admin-nav="pengguna"><span class="admin-bottom-icon">◎</span><span>Pengguna</span></a>
-      <a href="#postingan" data-admin-nav="postingan"><span class="admin-bottom-icon">▷</span><span>Postingan</span></a>
-      <button id="adminBottomMenuButton" type="button" aria-label="Buka menu lainnya" aria-expanded="false"><span class="admin-bottom-icon">▦</span><span>Menu</span><b class="admin-bottom-badge js-report-badge">0</b></button>
+      <a class="active" href="#ringkasan" data-admin-nav="ringkasan"><span class="admin-bottom-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1Z"/></svg></span><span>Dashboard</span></a>
+      <a href="#verifikasi" data-admin-nav="verifikasi"><span class="admin-bottom-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.3 2.3 4.7-5"/></svg></span><span>Verifikasi</span><b class="admin-bottom-badge js-pending-badge">0</b></a>
+      <a href="#pengguna" data-admin-nav="pengguna"><span class="admin-bottom-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.7-3.2 2.7-5 5.5-5s4.8 1.8 5.5 5M16 5.2a3.5 3.5 0 0 1 0 6.1M17.5 15.4c1.7.7 2.7 2.2 3.1 4.6"/></svg></span><span>Pengguna</span></a>
+      <a href="#postingan" data-admin-nav="postingan"><span class="admin-bottom-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg></span><span>Postingan</span></a>
+      <button id="adminBottomMenuButton" type="button" aria-label="Buka menu lainnya" aria-expanded="false"><span class="admin-bottom-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span><span>Menu</span><b class="admin-bottom-badge js-report-badge">0</b></button>
     </nav>
 
     <div class="admin-menu-sheet-backdrop hidden" id="adminMenuSheet">
@@ -206,6 +233,7 @@ export const prerender = false;
           <a href="#sesi" data-admin-nav="sesi"><span>◷</span><strong>Kelola Sesi</strong><small>Jam tampil dan kuota harian</small></a>
           <a href="#laporan" data-admin-nav="laporan"><span>!</span><strong>Kelola Laporan</strong><small>Moderasi laporan member</small><b class="js-report-badge">0</b></a>
           <a href="#pengaturan" data-admin-nav="pengaturan"><span>⚙</span><strong>Pengaturan Poin</strong><small>Poin, batas, dan pengumuman</small></a>
+          <a href="#audit" data-admin-nav="audit"><span>≡</span><strong>Reset & Riwayat</strong><small>Kode reset dan aktivitas admin</small></a>
           <a href="/"><span>i</span><strong>Halaman Penjelasan</strong><small>Lihat halaman utama website</small></a>
           <a href="/app"><span>↗</span><strong>Portal Member</strong><small>Buka halaman operasional member</small></a>
         </div>
@@ -233,6 +261,23 @@ export const prerender = false;
           <div class="admin-modal-actions">
             <button class="btn btn-ghost" id="reviewModalCancel" type="button">Batal</button>
             <button class="btn btn-approve" id="reviewModalSubmit" type="submit">✓ Terima pendaftaran</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="admin-modal-backdrop hidden" id="actionModal" role="presentation">
+      <section class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="actionModalTitle">
+        <button class="admin-modal-close" id="actionModalClose" type="button" aria-label="Tutup popup">×</button>
+        <div class="admin-modal-icon approve" id="actionModalIcon" aria-hidden="true">✓</div>
+        <span class="eyebrow" id="actionModalEyebrow">TemanKlip</span>
+        <h2 id="actionModalTitle">Konfirmasi</h2>
+        <p id="actionModalDescription"></p>
+        <form id="actionModalForm">
+          <div id="actionModalFields"></div>
+          <div class="admin-modal-actions">
+            <button class="btn btn-ghost" id="actionModalCancel" type="button">Batal</button>
+            <button class="btn btn-primary" id="actionModalSubmit" type="submit">Simpan</button>
           </div>
         </form>
       </section>
@@ -265,7 +310,7 @@ export const prerender = false;
         const stats = data.stats || {};
         $('statsGrid').innerHTML = [
           ['Menunggu verifikasi', stats.pending_users || 0], ['Member aktif', stats.users || 0], ['Video aktif', stats.active_posts || 0],
-          ['Total feedback', stats.feedback || 0], ['Laporan terbuka', stats.open_reports || 0],
+          ['Total feedback', stats.feedback || 0], ['Laporan terbuka', stats.open_reports || 0], ['Permintaan reset', stats.reset_requests || 0],
         ].map(([label, value]) => `<article class="stat"><span>${label}</span><strong>${value}</strong></article>`).join('');
         document.querySelectorAll('.js-pending-badge').forEach((badge) => {
           badge.textContent = stats.pending_users || 0;
@@ -283,26 +328,24 @@ export const prerender = false;
           if (form.elements[key]) form.elements[key].value = value;
         });
 
-        const pendingUsers = (data.users || []).filter((user) => user.status === 'pending');
+        const pendingUsers = data.pending_users || (data.users || []).filter((user) => user.status === 'pending');
+        window.__pendingUsers = pendingUsers;
         $('pendingCount').textContent = `${pendingUsers.length} pendaftar`;
-        $('pendingGrid').innerHTML = pendingUsers.length ? pendingUsers.map((user) => `
-          <article class="pending-card">
-            <div class="pending-card-head">
-              <div><h3>${escapeHtml(user.display_name)}</h3><span class="muted">@${escapeHtml(user.username)}</span></div>
-              <span class="status status-pending">Menunggu verifikasi</span>
-            </div>
-            <div class="pending-meta">
-              <span><strong>Email:</strong> ${escapeHtml(user.email || '-')}</span>
-              <span><strong>WhatsApp:</strong> ${user.whatsapp ? `<a href="https://wa.me/${escapeHtml(user.whatsapp)}" target="_blank" rel="noreferrer">${escapeHtml(user.whatsapp)}</a>` : '-'}</span>
-              <span><strong>Daftar:</strong> ${escapeHtml(new Date(user.created_at).toLocaleString('id-ID'))}</span>
-              <span style="grid-column:1/-1"><strong>Profil video:</strong> dilengkapi setelah pendaftaran diterima</span>
-            </div>
-            ${user.registration_note ? `<div class="pending-note"><strong>Catatan pendaftar:</strong><br>${escapeHtml(user.registration_note)}</div>` : ''}
-            <div class="review-actions">
-              <button class="btn btn-approve" data-review="${escapeHtml(user.id)}" data-decision="approve" data-name="${escapeHtml(user.display_name)}" data-username="${escapeHtml(user.username)}" type="button">✓ Terima pendaftaran</button>
-              <button class="btn btn-reject" data-review="${escapeHtml(user.id)}" data-decision="reject" data-name="${escapeHtml(user.display_name)}" data-username="${escapeHtml(user.username)}" type="button">✕ Tolak pendaftaran</button>
-            </div>
-          </article>`).join('') : '<div class="admin-empty"><strong>Tidak ada pendaftar baru</strong><span>Semua pendaftaran sudah diverifikasi.</span></div>';
+        $('pendingBody').innerHTML = pendingUsers.length ? pendingUsers.map((user) => `
+          <tr>
+            <td class="pending-check"><input class="pending-select" type="checkbox" value="${escapeHtml(user.id)}" aria-label="Pilih ${escapeHtml(user.display_name)}" /></td>
+            <td><div class="pending-person"><span class="pending-avatar">${escapeHtml((user.display_name || 'T').trim().charAt(0).toUpperCase())}</span><span><strong>${escapeHtml(user.display_name)}</strong><small>@${escapeHtml(user.username)}</small></span></div></td>
+            <td>${escapeHtml(user.email || '-')}${user.whatsapp ? `<br><a class="pending-wa" href="https://wa.me/${escapeHtml(user.whatsapp)}" target="_blank" rel="noreferrer">WhatsApp ${escapeHtml(user.whatsapp)}</a>` : ''}</td>
+            <td class="pending-note-cell">${escapeHtml(user.registration_note || '-')}</td>
+            <td>${escapeHtml(new Date(user.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}</td>
+            <td><span class="status status-pending">Menunggu</span></td>
+            <td><div class="admin-actions">
+              <button class="btn btn-approve" data-review="${escapeHtml(user.id)}" data-decision="approve" data-name="${escapeHtml(user.display_name)}" data-username="${escapeHtml(user.username)}" type="button">✓ Terima</button>
+              <button class="btn btn-reject" data-review="${escapeHtml(user.id)}" data-decision="reject" data-name="${escapeHtml(user.display_name)}" data-username="${escapeHtml(user.username)}" type="button">✕ Tolak</button>
+            </div></td>
+          </tr>`).join('') : '<tr><td colspan="7"><div class="admin-empty"><strong>Tidak ada pendaftar baru</strong><span>Semua pendaftaran sudah diverifikasi.</span></div></td></tr>';
+        updatePendingSelection();
+        document.querySelectorAll('.pending-select').forEach((checkbox) => checkbox.addEventListener('change', updatePendingSelection));
 
         $('reportsBody').innerHTML = data.reports.length ? data.reports.map((report) => `
           <tr><td>${escapeHtml(report.post_title)}</td><td>${escapeHtml(report.reporter_name)}</td><td>${escapeHtml(report.reason)}</td>
@@ -331,13 +374,68 @@ export const prerender = false;
           <td><span class="status status-${escapeHtml(user.status)}">${escapeHtml(statusLabels[user.status] || user.status)}</span>${user.review_note ? `<br><span class="muted">${escapeHtml(user.review_note)}</span>` : ''}</td>
           <td><div class="admin-actions">
             ${user.status === 'pending' ? `<button class="btn btn-approve" data-review="${escapeHtml(user.id)}" data-decision="approve" data-name="${escapeHtml(user.display_name)}" data-username="${escapeHtml(user.username)}" type="button">Terima</button><button class="btn btn-reject" data-review="${escapeHtml(user.id)}" data-decision="reject" data-name="${escapeHtml(user.display_name)}" data-username="${escapeHtml(user.username)}" type="button">Tolak</button>` : ''}
-            ${['active', 'limited', 'blocked'].includes(user.status) ? `<button class="btn btn-ghost" data-user="${escapeHtml(user.id)}" data-status="active" type="button">Aktif</button><button class="btn btn-ghost" data-user="${escapeHtml(user.id)}" data-status="limited" type="button">Batasi</button><button class="btn btn-ghost" data-user="${escapeHtml(user.id)}" data-status="blocked" type="button">Blokir</button>` : ''}
+            ${['active', 'limited', 'blocked'].includes(user.status) ? `<button class="btn btn-ghost" data-user="${escapeHtml(user.id)}" data-status="active" type="button">Aktif</button><button class="btn btn-ghost" data-user="${escapeHtml(user.id)}" data-status="limited" type="button">Batasi</button><button class="btn btn-ghost" data-user="${escapeHtml(user.id)}" data-status="blocked" type="button">Blokir</button><button class="btn btn-ghost" data-point-adjust="${escapeHtml(user.id)}" data-name="${escapeHtml(user.display_name)}" type="button">Atur poin</button>` : ''}
             ${user.status === 'rejected' ? '<span class="muted">Dapat daftar ulang</span>' : ''}
           </div></td></tr>`).join('') : '<tr><td colspan="5">Belum ada pengguna.</td></tr>';
         document.querySelectorAll('[data-report]').forEach((button) => button.addEventListener('click', () => action({ action: 'report_status', report_id: button.dataset.report, status: button.dataset.status }).catch((e) => toast(e.message, true))));
         document.querySelectorAll('[data-post]').forEach((button) => button.addEventListener('click', () => action({ action: 'post_status', post_id: button.dataset.post, status: button.dataset.status }).catch((e) => toast(e.message, true))));
         document.querySelectorAll('[data-user]').forEach((button) => button.addEventListener('click', () => action({ action: 'user_status', user_id: button.dataset.user, status: button.dataset.status }).catch((e) => toast(e.message, true))));
         document.querySelectorAll('[data-review]').forEach((button) => button.addEventListener('click', () => openReviewModal(button)));
+        document.querySelectorAll('[data-point-adjust]').forEach((button) => button.addEventListener('click', () => {
+          openActionModal({
+            eyebrow: 'Kelola pengguna', icon: '◆', iconClass: 'approve',
+            title: 'Atur poin member',
+            description: `Tambahkan atau kurangi poin ${button.dataset.name}. Gunakan angka negatif untuk mengurangi, contoh -10.`,
+            submitText: 'Simpan penyesuaian', submitClass: 'btn-primary',
+            fields: `
+              <div class="field"><label for="actionAmount">Jumlah poin</label><input id="actionAmount" type="number" step="1" placeholder="Contoh: 20 atau -10" required /></div>
+              <div class="field"><label for="actionNote">Alasan penyesuaian</label><textarea id="actionNote" maxlength="240" placeholder="Contoh: Bonus membantu member baru" required></textarea></div>`,
+            onSubmit: async () => {
+              await action({ action: 'point_adjust', user_id: button.dataset.pointAdjust, amount: Number($('actionAmount').value), note: $('actionNote').value.trim() });
+            },
+          });
+        }));
+        const resetRequests = data.reset_requests || [];
+        $('resetRequestCount').textContent = `${resetRequests.length} permintaan`;
+        $('resetRequestList').innerHTML = resetRequests.length ? resetRequests.map((item) => `
+          <article class="mini-item">
+            <strong>${escapeHtml(item.display_name)} (@${escapeHtml(item.username)})</strong>
+            <p>WhatsApp: ${item.whatsapp ? `<a href="https://wa.me/${escapeHtml(item.whatsapp)}" target="_blank" rel="noreferrer">${escapeHtml(item.whatsapp)}</a>` : '-'} · ${escapeHtml(new Date(item.created_at).toLocaleString('id-ID'))} · ${item.status === 'code_sent' ? 'Kode sudah dibuat' : 'Menunggu kode'}</p>
+            <button class="btn btn-primary" data-reset-code="${escapeHtml(item.id)}" type="button">Buat kode reset</button>
+          </article>`).join('') : '<p class="muted small">Tidak ada permintaan reset password.</p>';
+        document.querySelectorAll('[data-reset-code]').forEach((button) => button.addEventListener('click', async () => {
+          try {
+            const result = await api('/api/admin', { method: 'POST', body: JSON.stringify({ action: 'reset_code', request_id: button.dataset.resetCode }) });
+            await loadDashboard();
+            const waText = encodeURIComponent(`Halo, kode reset password TemanKlip kamu: ${result.code}. Kode berlaku 30 menit dan hanya bisa dipakai sekali.`);
+            openActionModal({
+              eyebrow: 'Reset password', icon: '🔐', iconClass: 'approve',
+              title: 'Kode reset dibuat',
+              description: 'Kirim kode ini ke WhatsApp member yang terdaftar. Kode berlaku 30 menit dan hanya bisa dipakai sekali.',
+              submitText: 'Selesai', submitClass: 'btn-primary', cancelText: 'Tutup',
+              fields: `
+                <div class="reset-code-box"><span>Kode sekali pakai</span><strong>${escapeHtml(result.code)}</strong></div>
+                <div class="reset-code-actions">
+                  <button class="btn btn-ghost" id="copyResetCode" type="button">Salin kode</button>
+                  ${result.whatsapp ? `<a class="btn btn-approve" href="https://wa.me/${escapeHtml(result.whatsapp)}?text=${waText}" target="_blank" rel="noreferrer">Kirim via WhatsApp</a>` : ''}
+                </div>`,
+              onSubmit: async () => {},
+            });
+            $('copyResetCode')?.addEventListener('click', async () => {
+              try { await navigator.clipboard.writeText(result.code); toast('Kode reset disalin.'); }
+              catch { toast('Kode belum bisa disalin otomatis. Salin manual dari popup.', true); }
+            });
+          } catch (error) { toast(error.message, true); }
+        }));
+        const auditLogs = data.audit_logs || [];
+        $('auditLogList').innerHTML = auditLogs.length ? auditLogs.map((item) => `
+          <article class="mini-item"><strong>${escapeHtml(item.action)}</strong><p>${escapeHtml(item.detail || '-')}</p><p>${escapeHtml(new Date(item.created_at).toLocaleString('id-ID'))}</p></article>`).join('')
+          : '<p class="muted small">Belum ada riwayat aktivitas admin.</p>';
+        const pagination = data.pagination || { page: 1 };
+        adminPage = pagination.page || 1;
+        $('adminPageLabel').textContent = `Halaman ${adminPage}`;
+        $('adminPrevPage').disabled = adminPage <= 1;
+        $('adminNextPage').disabled = !(pagination.users_has_more || pagination.posts_has_more || pagination.reports_has_more);
       }
       let displaySessions = [];
       function resetSessionForm() {
@@ -432,6 +530,7 @@ export const prerender = false;
         $('adminProfilePhoto').src = photo;
         $('adminProfilePreviewName').textContent = name;
         $('adminProfilePreviewRole').textContent = role;
+        $('adminUsernameProfile').value = profile.username || 'admin';
         $('adminDisplayName').value = name;
         $('adminRoleLabel').value = role;
         $('adminEmail').value = profile.email || '';
@@ -482,6 +581,7 @@ export const prerender = false;
             method: 'POST',
             body: JSON.stringify({
               action: 'profile_update',
+              username: $('adminUsernameProfile').value,
               display_name: $('adminDisplayName').value,
               role_label: $('adminRoleLabel').value,
               email: $('adminEmail').value,
@@ -525,6 +625,89 @@ export const prerender = false;
           submit.disabled = false; submit.textContent = 'Reset password';
         }
       });
+
+      let actionModalSubmit = null;
+      function closeActionModal() {
+        $('actionModal').classList.add('hidden');
+        document.body.classList.remove('modal-open');
+        actionModalSubmit = null;
+      }
+      function openActionModal({ eyebrow, icon, iconClass, title, description, fields, submitText, submitClass, cancelText, onSubmit }) {
+        $('actionModalEyebrow').textContent = eyebrow || 'TemanKlip';
+        $('actionModalIcon').textContent = icon || '✓';
+        $('actionModalIcon').className = `admin-modal-icon ${iconClass || 'approve'}`;
+        $('actionModalTitle').textContent = title;
+        $('actionModalDescription').textContent = description || '';
+        $('actionModalFields').innerHTML = fields || '';
+        const submit = $('actionModalSubmit');
+        submit.className = `btn ${submitClass || 'btn-primary'}`;
+        submit.textContent = submitText || 'Simpan';
+        submit.disabled = false;
+        $('actionModalCancel').textContent = cancelText || 'Batal';
+        actionModalSubmit = onSubmit;
+        $('actionModal').classList.remove('hidden');
+        document.body.classList.add('modal-open');
+        setTimeout(() => $('actionModalFields').querySelector('input, textarea')?.focus(), 60);
+      }
+      $('actionModalClose').addEventListener('click', closeActionModal);
+      $('actionModalCancel').addEventListener('click', closeActionModal);
+      $('actionModal').addEventListener('click', (event) => { if (event.target === $('actionModal')) closeActionModal(); });
+      document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('actionModal').classList.contains('hidden')) closeActionModal(); });
+      $('actionModalForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!actionModalSubmit) return;
+        const submit = $('actionModalSubmit');
+        const originalText = submit.textContent;
+        submit.disabled = true;
+        submit.textContent = 'Memproses...';
+        try {
+          await actionModalSubmit();
+          closeActionModal();
+        } catch (error) {
+          toast(error.message, true);
+          submit.disabled = false;
+          submit.textContent = originalText;
+        }
+      });
+      function selectedPendingIds() {
+        return [...document.querySelectorAll('.pending-select:checked')].map((checkbox) => checkbox.value);
+      }
+      function updatePendingSelection() {
+        const boxes = [...document.querySelectorAll('.pending-select')];
+        const selected = boxes.filter((checkbox) => checkbox.checked).length;
+        $('pendingSelectedCount').textContent = `${selected} dipilih`;
+        $('approveSelectedButton').disabled = selected === 0;
+        $('rejectSelectedButton').disabled = selected === 0;
+        $('approveAllButton').disabled = boxes.length === 0;
+        const selectAll = $('pendingSelectAll');
+        selectAll.checked = boxes.length > 0 && selected === boxes.length;
+        selectAll.indeterminate = selected > 0 && selected < boxes.length;
+        selectAll.disabled = boxes.length === 0;
+      }
+      function openBulkReview(decision, userIds) {
+        if (!userIds.length) { toast('Pilih minimal satu pendaftar dulu.', true); return; }
+        const approve = decision === 'approve';
+        openActionModal({
+          eyebrow: 'Verifikasi pendaftaran', icon: approve ? '✓' : '×', iconClass: approve ? 'approve' : 'reject',
+          title: approve ? `Terima ${userIds.length} pendaftaran?` : `Tolak ${userIds.length} pendaftaran?`,
+          description: approve
+            ? 'Semua akun terpilih akan aktif, bisa masuk ke portal member, dan menerima poin selamat datang.'
+            : 'Semua akun terpilih tidak akan aktif. Mereka dapat memperbaiki data lalu mendaftar ulang.',
+          submitText: approve ? `✓ Terima ${userIds.length} pendaftaran` : `× Tolak ${userIds.length} pendaftaran`,
+          submitClass: approve ? 'btn-approve' : 'btn-reject',
+          fields: `<div class="field"><label for="bulkReviewNote">${approve ? 'Catatan penerimaan' : 'Alasan penolakan'} <span>(opsional)</span></label><textarea id="bulkReviewNote" maxlength="500" placeholder="${approve ? 'Contoh: Selamat datang di TemanKlip.' : 'Contoh: Data belum valid, silakan daftar ulang.'}"></textarea></div>`,
+          onSubmit: async () => {
+            await action({ action: 'review_registrations_bulk', decision, user_ids: userIds, review_note: $('bulkReviewNote').value.trim() });
+          },
+        });
+      }
+      $('pendingSelectAll').addEventListener('change', (event) => {
+        document.querySelectorAll('.pending-select').forEach((checkbox) => { checkbox.checked = event.target.checked; });
+        updatePendingSelection();
+      });
+      $('approveSelectedButton').addEventListener('click', () => openBulkReview('approve', selectedPendingIds()));
+      $('rejectSelectedButton').addEventListener('click', () => openBulkReview('reject', selectedPendingIds()));
+      $('approveAllButton').addEventListener('click', () => openBulkReview('approve', (window.__pendingUsers || []).map((user) => user.id)));
       let pendingReview = null;
       function closeReviewModal() {
         $('reviewModal').classList.add('hidden');
@@ -580,16 +763,35 @@ export const prerender = false;
           submit.textContent = pendingReview?.decision === 'approve' ? '✓ Terima pendaftaran' : '× Tolak pendaftaran';
         }
       });
+      let adminPage = 1;
       async function loadDashboard() {
-        try { render(await api('/api/admin')); }
-        catch { document.body.classList.add('admin-locked'); $('loginPanel').classList.remove('hidden'); $('dashboard').classList.add('hidden'); }
-      }
-      $('adminLoginForm').addEventListener('submit', async (event) => {
-        event.preventDefault();
         try {
-          const data = await api('/api/admin', { method: 'POST', body: JSON.stringify({ action: 'login', password: $('adminPassword').value }) });
-          toast(data.message); await loadDashboard();
-        } catch (error) { toast(error.message, true); }
+          const params = new URLSearchParams({
+            page: String(adminPage),
+            q: $('userSearch').value || $('postSearch').value || $('reportSearch').value || '',
+            user_status: $('userStatusFilter').value,
+            post_status: $('postStatusFilter').value,
+            report_status: $('reportStatusFilter').value,
+          });
+          render(await api(`/api/admin?${params}`));
+        } catch { window.location.replace('/masuk'); }
+      }
+      ['userSearchButton','postSearchButton','reportSearchButton'].forEach((id) => $(id).addEventListener('click', async () => {
+        adminPage = 1;
+        try { await loadDashboard(); } catch (error) { toast(error.message, true); }
+      }));
+      $('adminPrevPage').addEventListener('click', async () => { adminPage = Math.max(1, adminPage - 1); await loadDashboard(); });
+      $('adminNextPage').addEventListener('click', async () => { adminPage += 1; await loadDashboard(); });
+      document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const input = $(button.dataset.passwordToggle);
+          const show = input.type === 'password';
+          input.type = show ? 'text' : 'password';
+          button.textContent = show ? '🙈' : '👁️';
+          button.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+          button.setAttribute('aria-pressed', String(show));
+          button.title = show ? 'Sembunyikan password' : 'Tampilkan password';
+        });
       });
       $('settingsForm').addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -599,7 +801,7 @@ export const prerender = false;
       });
       $('logoutButton').addEventListener('click', async () => {
         try { await api('/api/admin', { method: 'POST', body: JSON.stringify({ action: 'logout' }) }); } catch {}
-        document.body.classList.add('admin-locked'); $('dashboard').classList.add('hidden'); $('loginPanel').classList.remove('hidden');
+        window.location.replace('/masuk');
       });
       const adminNavLinks = [...document.querySelectorAll('[data-admin-nav]')];
       const adminPanels = [...document.querySelectorAll('[data-admin-panel]')];
@@ -612,6 +814,7 @@ export const prerender = false;
         laporan: ['Kelola laporan', 'Periksa laporan member dan tandai selesai atau tolak laporan.', 'Pengaturan poin', 'pengaturan'],
         profil: ['Profil admin', 'Edit identitas, ganti foto profil, dan reset password admin.', 'Kembali ke dashboard', 'ringkasan'],
         pengaturan: ['Pengaturan poin', 'Atur poin, batas harian, durasi tampil, dan pengumuman komunitas.', 'Kembali ke dashboard', 'ringkasan'],
+        audit: ['Reset & riwayat admin', 'Buat kode reset password member dan periksa aktivitas admin.', 'Kembali ke dashboard', 'ringkasan'],
       };
       let activeAdminTab = 'ringkasan';
       function showAdminTab(id, updateHash = true) {
@@ -623,7 +826,7 @@ export const prerender = false;
           link.setAttribute('aria-current', active ? 'page' : 'false');
         });
         adminPanels.forEach((panel) => panel.classList.toggle('active', panel.dataset.adminPanel === id));
-        $('adminBottomMenuButton').classList.toggle('active', ['sesi', 'laporan', 'pengaturan'].includes(id));
+        $('adminBottomMenuButton').classList.toggle('active', ['sesi', 'laporan', 'pengaturan', 'audit'].includes(id));
         const [title, description] = adminTabMeta[id];
         $('adminPageTitle').textContent = title;
         $('adminPageDescription').textContent = description;

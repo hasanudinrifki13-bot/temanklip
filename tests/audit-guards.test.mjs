@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+test('feed wajib login dan profil wajib lengkap sebelum share', () => {
+  const posts = read('src/pages/api/posts.ts');
+  assert.match(posts, /Masuk dulu untuk melihat feed/);
+  assert.match(posts, /profile_completed_at/);
+  assert.match(posts, /has_more/);
+});
+
+test('domain platform tidak memakai suffix longgar', () => {
+  const db = read('src/lib/db.ts');
+  assert.match(db, /host\.endsWith\(`\.\$\{domain\}`\)/);
+  assert.doesNotMatch(db, /host\.includes\('shopee\.'\)/);
+});
+
+test('login sederhana, password toggle, dan lupa password tersedia', () => {
+  const masuk = read('src/pages/masuk.astro');
+  assert.doesNotMatch(masuk, /Portal member/);
+  assert.match(masuk, /data-password-toggle="loginPassword"/);
+  assert.match(masuk, /Lupa password\?/);
+  assert.match(masuk, /\/api\/auth\/reset/);
+});
+
+test('sesi admin dapat dicabut dan laporan selesai tidak dibuka lagi', () => {
+  assert.match(read('src/lib/admin-auth.ts'), /admin_sessions/);
+  assert.match(read('src/pages/api/report.ts'), /tidak dapat dibuka lagi/);
+});

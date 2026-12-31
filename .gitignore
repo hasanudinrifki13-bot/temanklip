@@ -11,3 +11,5 @@ dist/
 .cloudflare/
 turso-status.json
 public/media-generation-*.json
+
+backups/

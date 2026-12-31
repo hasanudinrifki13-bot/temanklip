@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
-import { ensureDb, hashPassword, json, readJson } from '../../../lib/db';
+import { checkRateLimit, ensureDb, hashPassword, isSameOrigin, json, readJson } from '../../../lib/db';
+import { getAdminUsername } from '../../../lib/admin-auth';
 
 export const prerender = false;
 
@@ -11,7 +12,9 @@ function normalizeWhatsapp(value: string): string {
 
 export const POST: APIRoute = async ({ request }) => {
   try {
+    if (!isSameOrigin(request)) return json({ error: 'Permintaan tidak valid.' }, 403);
     const body = await readJson(request);
+    if (body.__too_large) return json({ error: 'Data terlalu besar.' }, 413);
     if (String(body.website ?? '').trim()) {
       return json({ message: 'Pendaftaran diterima dan menunggu verifikasi admin.' }, 201);
     }
@@ -36,21 +39,37 @@ export const POST: APIRoute = async ({ request }) => {
     if (!/^62\d{8,14}$/.test(whatsapp)) {
       return json({ error: 'Nomor WhatsApp tidak valid. Contoh: 081234567890.' }, 400);
     }
-    if (password.length < 8) {
-      return json({ error: 'Password minimal 8 karakter.' }, 400);
+    if (password.length < 8 || password.length > 128) {
+      return json({ error: 'Password harus 8–128 karakter.' }, 400);
     }
 
     const db = await ensureDb();
+    if (!(await checkRateLimit(db, request, 'register', email, 5, 60 * 60))) {
+      return json({ error: 'Terlalu banyak pendaftaran dari koneksi ini. Coba lagi nanti.' }, 429);
+    }
+    const reserved = new Set(['admin', 'administrator', 'temanklip', 'moderator', 'support', 'official', await getAdminUsername(db)]);
+    if (reserved.has(username)) {
+      return json({ error: 'Username tersebut tidak dapat dipakai. Pilih username lain.' }, 400);
+    }
     const existingResult = await db.execute({
-      sql: `SELECT id, username, email, status FROM users
-            WHERE username = ? OR email = ? OR whatsapp = ?
-            ORDER BY created_at DESC LIMIT 1`,
+      sql: `SELECT id, username, email, whatsapp, status FROM users
+            WHERE username = ? OR email = ? OR whatsapp = ?`,
       args: [username, email, whatsapp],
     });
-    const existing = existingResult.rows[0];
+    const matches = existingResult.rows;
+    const existing = matches.length === 1 ? matches[0] : undefined;
     const now = new Date().toISOString();
     const passwordHash = await hashPassword(password);
 
+    if (matches.length > 1) {
+      return json({ error: 'Username, email, atau WhatsApp sudah terdaftar.' }, 409);
+    }
+    if (existing && String(existing.status) === 'rejected'
+      && !(String(existing.username).toLowerCase() === username
+        && String(existing.email).toLowerCase() === email
+        && String(existing.whatsapp) === whatsapp)) {
+      return json({ error: 'Data pendaftaran ulang harus sama persis dengan data yang ditolak. Hubungi admin bila ada data yang perlu diubah.' }, 409);
+    }
     if (existing && String(existing.status) !== 'rejected') {
       if (String(existing.status) === 'pending') {
         return json({ error: 'Pendaftaran dengan username/email/WhatsApp ini sudah menunggu verifikasi admin.' }, 409);

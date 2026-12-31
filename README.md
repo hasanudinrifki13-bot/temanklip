@@ -7,7 +7,7 @@ Struktur halaman:
 - `/` — halaman utama penjelasan fungsi, alur penggunaan, sistem poin, dan aturan. Tidak ada feed operasional di halaman ini.
 - `/masuk` — login member yang sudah diterima dan formulir pendaftaran manual yang menunggu verifikasi admin.
 - `/app` — halaman operasi setelah login: beranda member, feed scroll, share link, videoku, feedback masuk, dan poin.
-- `/admin` — panel pengelola komunitas dengan password admin terpisah.
+- `/admin` — panel pengelola komunitas; admin masuk melalui form login yang sama di `/masuk`.
 
 Fitur utama:
 
@@ -37,6 +37,7 @@ Buat file `.env` untuk script cek/init Turso, lalu salin isinya ke `.dev.vars` u
 ```env
 TURSO_DATABASE_URL=libsql://nama-database-organisasi.turso.io
 TURSO_AUTH_TOKEN=token-turso-kamu
+ADMIN_USERNAME=admin
 ADMIN_PASSWORD=password-admin-yang-kuat
 SESSION_SECRET=string-acak-panjang
 GOOGLE_CLIENT_ID=client-id.apps.googleusercontent.com
@@ -114,7 +115,7 @@ Proyek ini memakai Astro server output dengan adapter Cloudflare.
    - `RESEND_API_KEY`
    - `EMAIL_FROM`
 5. Deploy ulang setelah environment variable disimpan.
-6. Buka website, daftar akun pertama, lalu masuk `/admin` dengan `ADMIN_PASSWORD`.
+6. Buka website, lalu masuk dari `/masuk` memakai username `admin` dan `ADMIN_PASSWORD`; sistem otomatis mengarahkan admin ke `/admin`, sedangkan member diarahkan ke `/app`.
 
 Jika memakai Wrangler langsung:
 
@@ -156,9 +157,9 @@ Setelah secret ditambahkan, deploy ulang bila Cloudflare memintanya.
 
 ### Profil dan password admin
 
-Tab **Profil Admin** di `/admin` dapat mengubah nama, jabatan/peran, email, WhatsApp, bio, dan foto profil. Foto dikecilkan otomatis menjadi persegi 512×512 sebelum disimpan di Turso.
+Admin dan member memakai satu form login di `/masuk`; tidak ada panel login admin terpisah. Username awal admin adalah `admin` dan dapat diganti dari Profil Admin. Jika username/password admin benar, sistem membuka `/admin`; akun member membuka `/app`. Tab **Profil Admin** di `/admin` dapat mengubah username, nama, jabatan/peran, email, WhatsApp, bio, dan foto profil. Foto dikecilkan otomatis menjadi persegi 512×512 sebelum disimpan di Turso.
 
-Password admin juga dapat diganti dari tab tersebut dengan memasukkan password saat ini. Setelah diganti, password hash di Turso menggantikan `ADMIN_PASSWORD` dari environment untuk login berikutnya. Jika password baru lupa, pemilik database dapat menghapus setting `admin_password_hash` dan `admin_password_version` dari tabel `settings` di Turso agar login kembali memakai `ADMIN_PASSWORD`.
+Password admin juga dapat diganti dari tab tersebut dengan memasukkan password saat ini. Setelah diganti, password hash di Turso menggantikan `ADMIN_PASSWORD` dari environment untuk login berikutnya. Jika password baru lupa, pemilik database dapat menghapus setting `admin_username`, `admin_password_hash`, dan `admin_password_version` dari tabel `settings` di Turso agar login kembali memakai `ADMIN_PASSWORD`.
 
 
 ### Deploy ke Cloudflare Workers
@@ -172,4 +173,18 @@ Pengaturan Workers Builds dari GitHub:
 - Root directory: kosong / `/`
 - Jangan isi output directory `dist` seperti Pages.
 
-Secret production yang wajib diatur di Cloudflare Worker: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `ADMIN_PASSWORD`, dan `SESSION_SECRET`. Secret Google/Resend hanya diperlukan bila login Google/OTP diaktifkan lagi.
+Secret production yang wajib diatur di Cloudflare Worker: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `ADMIN_PASSWORD`, dan `SESSION_SECRET`. Secret Google/Resend hanya diperlukan bila login Google/OTP diaktifkan lagi; saat itu tambahkan kembali binding `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, dan `EMAIL_FROM` ke `cloudflare.config.ts`. Username admin awal tetap `admin` dan diganti dari Profil Admin, jadi `ADMIN_USERNAME` tidak wajib diatur.
+
+
+## Keamanan dan operasional
+
+- Feed `/api/posts` wajib login; member wajib melengkapi profil sebelum share link.
+- Domain video divalidasi persis/subdomain resmi; domain mirip seperti `fakeyoutube.com` ditolak.
+- Login, pendaftaran, dan reset password memakai rate limit. Sesi admin disimpan di database dan dicabut saat logout/ganti username/ganti password.
+- Admin dapat menyembunyikan kartu contoh dari Pengaturan Poin, menyesuaikan poin dengan alasan, membuat kode reset password member, mencari/filter/pagination data, dan melihat riwayat aktivitas admin.
+- Member mempunyai notifikasi, riwayat poin, ganti password, keluar dari semua perangkat, serta lupa password melalui kode sekali pakai dari admin via WhatsApp terdaftar.
+- Halaman `/syarat`, `/privasi`, dan `/aturan` tersedia.
+- Health check: `GET /api/health` (hubungkan ke UptimeRobot/monitoring eksternal).
+- Backup manual: `npm run backup` menghasilkan JSON di `backups/` (folder ini diabaikan Git). Jadwalkan backup berkala dan simpan salinannya di tempat aman.
+- Test penjaga audit: `npm test`.
+- Sebelum publik: rotasi token Turso yang pernah terkirim di chat, isi secret Cloudflare Workers, matikan kartu contoh bila komunitas sudah berjalan, lalu uji dari domain produksi.

@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { ensureDb, getCurrentUser, json, readJson } from '../../lib/db';
+import { ensureDb, getCurrentUser, isSameOrigin, json, readJson } from '../../lib/db';
 
 export const prerender = false;
 
@@ -11,11 +11,13 @@ const NICHES = [
 
 export const POST: APIRoute = async ({ request }) => {
   try {
+    if (!isSameOrigin(request)) return json({ error: 'Permintaan tidak valid.' }, 403);
     const db = await ensureDb();
     const user = await getCurrentUser(db, request);
     if (!user) return json({ error: 'Masuk dulu untuk melengkapi profil.' }, 401);
 
     const body = await readJson(request);
+    if (body.__too_large) return json({ error: 'Data terlalu besar.' }, 413);
     const socialPlatform = String(body.social_platform ?? '').trim();
     const niche = String(body.niche ?? '').trim();
     const socialProfileUrl = String(body.social_profile_url ?? '').trim();
@@ -27,10 +29,18 @@ export const POST: APIRoute = async ({ request }) => {
       return json({ error: 'Pilih niche utama yang valid.' }, 400);
     }
     try {
+      if (socialProfileUrl.length > 500) throw new Error('invalid');
       const profileUrl = new URL(socialProfileUrl);
       if (!['http:', 'https:'].includes(profileUrl.protocol)) throw new Error('invalid');
+      const host = profileUrl.hostname.toLowerCase().replace(/^www\./, '');
+      const isHost = (domain: string) => host === domain || host.endsWith(`.${domain}`);
+      const hostOk = socialPlatform === 'TikTok' ? isHost('tiktok.com')
+        : socialPlatform === 'YouTube' ? isHost('youtube.com') || host === 'youtu.be'
+        : socialPlatform === 'Facebook' ? isHost('facebook.com') || host === 'fb.watch'
+        : isHost('shopee.co.id') || isHost('shopee.com') || host === 'shp.ee';
+      if (!hostOk) throw new Error('invalid');
     } catch {
-      return json({ error: 'Link profil/akun video tidak valid.' }, 400);
+      return json({ error: 'Link profil harus berasal dari platform utama yang dipilih.' }, 400);
     }
 
     const now = new Date().toISOString();
