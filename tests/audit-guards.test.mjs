@@ -63,4 +63,6 @@ test('tampilan HP tidak overflow horizontal', () => {
   assert.match(css, /\.landing-hero, \.points-section \{ grid-template-columns: minmax\(0, 1fr\); \}/);
   assert.match(css, /\.preview-nav span \{ min-width: 0;/);
   assert.match(css, /\.hero-preview \{ width: 100%; max-width: 100%;/);
+  assert.match(css, /\.landing-header \.brand > span \{ display: block;/);
+  assert.match(css, /\.landing-header \.brand > span > span \{ display: none; \}/);
 });
