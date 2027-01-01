@@ -25,6 +25,14 @@ test('login sederhana, password toggle, dan lupa password tersedia', () => {
   assert.match(masuk, /\/api\/auth\/reset/);
 });
 
+test('PBKDF2 tidak melewati batas Cloudflare Workers', () => {
+  const db = read('src/lib/db.ts');
+  const login = read('src/pages/api/auth/login.ts');
+  assert.match(db, /PASSWORD_PBKDF2_ITERATIONS = 100_000/);
+  assert.doesNotMatch(db, /120_000|120000/);
+  assert.doesNotMatch(login, /120000/);
+});
+
 test('sesi admin dapat dicabut dan laporan selesai tidak dibuka lagi', () => {
   assert.match(read('src/lib/admin-auth.ts'), /admin_sessions/);
   assert.match(read('src/pages/api/report.ts'), /tidak dapat dibuka lagi/);

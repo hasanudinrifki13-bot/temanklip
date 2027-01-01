@@ -615,21 +615,29 @@ export async function sha256(value: string): Promise<string> {
   return bytesToBase64Url(new Uint8Array(digest));
 }
 
+// Cloudflare Workers menolak PBKDF2 di atas 100.000 iterasi, jadi nilai ini
+// adalah batas maksimum runtime production, bukan sekadar pilihan tuning.
+export const PASSWORD_PBKDF2_ITERATIONS = 100_000;
+
 export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt, iterations: 120_000, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt, iterations: PASSWORD_PBKDF2_ITERATIONS, hash: 'SHA-256' },
     key,
     256,
   );
-  return `pbkdf2$120000$${bytesToBase64Url(salt)}$${bytesToBase64Url(new Uint8Array(bits))}`;
+  return `pbkdf2$${PASSWORD_PBKDF2_ITERATIONS}$${bytesToBase64Url(salt)}$${bytesToBase64Url(new Uint8Array(bits))}`;
 }
 
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const [scheme, iterationsText, saltText, hashText] = stored.split('$');
   if (scheme !== 'pbkdf2' || !saltText || !hashText) return false;
-  const iterations = Number(iterationsText) || 120_000;
+  const iterations = Number(iterationsText);
+  if (!Number.isInteger(iterations) || iterations < 1 || iterations > PASSWORD_PBKDF2_ITERATIONS) {
+    console.error(`Hash password memakai ${iterationsText} iterasi PBKDF2; Cloudflare Workers hanya mendukung maksimal ${PASSWORD_PBKDF2_ITERATIONS}. Akun ini perlu reset password.`);
+    return false;
+  }
   const salt = base64UrlToBytes(saltText);
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits(

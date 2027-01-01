@@ -39,7 +39,7 @@ export const POST: APIRoute = async ({ request }) => {
       args: [username],
     });
     const row = result.rows[0];
-    const dummyHash = 'pbkdf2$120000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    const dummyHash = 'pbkdf2$100000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
     const passwordOk = await verifyPassword(password, row ? String(row.password_hash) : dummyHash);
     if (!row || !passwordOk) {
       return json({ error: 'Username atau password salah.' }, 401);
