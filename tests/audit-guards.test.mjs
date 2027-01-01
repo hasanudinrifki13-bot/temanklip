@@ -33,6 +33,12 @@ test('PBKDF2 tidak melewati batas Cloudflare Workers', () => {
   assert.doesNotMatch(login, /120000/);
 });
 
+test('rate limit pendaftaran dihitung setelah validasi dan hashing', () => {
+  const register = read('src/pages/api/auth/register.ts');
+  assert.ok(register.indexOf('await hashPassword(password)') < register.indexOf("checkRateLimit(db, request, 'register-v2'"));
+  assert.doesNotMatch(register, /checkRateLimit\(db, request, 'register', email, 5/);
+});
+
 test('sesi admin dapat dicabut dan laporan selesai tidak dibuka lagi', () => {
   assert.match(read('src/lib/admin-auth.ts'), /admin_sessions/);
   assert.match(read('src/pages/api/report.ts'), /tidak dapat dibuka lagi/);

@@ -44,9 +44,6 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const db = await ensureDb();
-    if (!(await checkRateLimit(db, request, 'register', email, 5, 60 * 60))) {
-      return json({ error: 'Terlalu banyak pendaftaran dari koneksi ini. Coba lagi nanti.' }, 429);
-    }
     const reserved = new Set(['admin', 'administrator', 'temanklip', 'moderator', 'support', 'official', await getAdminUsername(db)]);
     if (reserved.has(username)) {
       return json({ error: 'Username tersebut tidak dapat dipakai. Pilih username lain.' }, 400);
@@ -75,6 +72,14 @@ export const POST: APIRoute = async ({ request }) => {
         return json({ error: 'Pendaftaran dengan username/email/WhatsApp ini sudah menunggu verifikasi admin.' }, 409);
       }
       return json({ error: 'Username, email, atau WhatsApp sudah terdaftar.' }, 409);
+    }
+
+    // Hitung rate limit hanya setelah data valid, tidak duplikat, dan password
+    // berhasil di-hash. Percobaan yang gagal karena error server tidak boleh
+    // mengunci pengguna. Namespace v2 juga membersihkan hitungan lama yang
+    // terlanjur tercatat selama bug PBKDF2 production.
+    if (!(await checkRateLimit(db, request, 'register-v2', email, 10, 60 * 60))) {
+      return json({ error: 'Terlalu banyak pendaftaran dari koneksi ini. Coba lagi nanti.' }, 429);
     }
 
     if (existing) {
