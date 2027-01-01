@@ -10,6 +10,8 @@ export default defineConfig({
       TURSO_AUTH_TOKEN: bindings.secret(),
       ADMIN_PASSWORD: bindings.secret(),
       SESSION_SECRET: bindings.secret(),
+      // Namespace yang sudah terprovision di Cloudflare; ID ini bukan secret.
+      SESSION: bindings.kv({ id: '55a30b497a704bba83c963fd7ebc6998' }),
     },
   },
 });
