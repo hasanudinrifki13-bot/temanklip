@@ -78,7 +78,7 @@ export const prerender = false;
               <article class="preview-card">
                 <span class="preview-icon">↗</span>
                 <strong>Share link video</strong>
-                <p>Link pertama gratis, berikutnya memakai poin.</p>
+                <p>Setiap share link memakai poin sesuai setting komunitas.</p>
               </article>
             </div>
           </div>
@@ -174,8 +174,8 @@ export const prerender = false;
             <article><span>Member baru</span><strong><b id="welcomePoints">20</b> poin</strong><p>Poin selamat datang saat akun dibuat.</p></article>
             <article><span>Feedback spesifik</span><strong>+<b id="feedbackPoints">10</b> poin</strong><p>Untuk masukan yang memenuhi aturan kualitas.</p></article>
             <article><span>Ditandai membantu</span><strong>+<b id="helpfulBonus">5</b> poin</strong><p>Bonus dari pemilik video yang terbantu.</p></article>
-            <article><span>Share link pertama</span><strong>Gratis</strong><p>Kesempatan pertama menampilkan videomu.</p></article>
-            <article><span>Share berikutnya</span><strong><b id="postCost">50</b> poin</strong><p>Untuk setiap link setelah yang pertama.</p></article>
+            <article><span>Share link</span><strong><b id="postCostFirst">50</b> poin</strong><p>Biaya menampilkan satu link video di feed komunitas.</p></article>
+            <article><span>Saldo kurang</span><strong>Feedback dulu</strong><p>Beri masukan spesifik untuk mengumpulkan poin sebelum share link.</p></article>
             <article><span>Sesi tampil</span><strong>Pilih jam</strong><p>Admin mengatur jam dan kuota sesi. Video otomatis tampil dan berhenti sesuai sesi pilihanmu.</p></article>
           </div>
         </section>
@@ -222,7 +222,7 @@ export const prerender = false;
           setText('welcomePoints', settings.welcome_points);
           setText('feedbackPoints', settings.feedback_points);
           setText('helpfulBonus', settings.helpful_bonus);
-          setText('postCost', settings.post_cost);
+          setText('postCostFirst', settings.post_cost);
           setText('postDuration', settings.post_duration_hours);
           if (settings.announcement) document.getElementById('landingAnnouncement').textContent = settings.announcement;
           if (data.user) {

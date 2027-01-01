@@ -43,3 +43,24 @@ test('sesi admin dapat dicabut dan laporan selesai tidak dibuka lagi', () => {
   assert.match(read('src/lib/admin-auth.ts'), /admin_sessions/);
   assert.match(read('src/pages/api/report.ts'), /tidak dapat dibuka lagi/);
 });
+
+test('setiap share link memotong poin sesuai post_cost, termasuk link pertama', () => {
+  const posts = read('src/pages/api/posts.ts');
+  assert.match(posts, /const cost = settings\.post_cost;/);
+  assert.doesNotMatch(posts, /isFirstPost|pertama gratis/);
+  assert.match(posts, /if \(balance < cost\)/);
+  assert.match(posts, /INSERT INTO point_ledger\(id, user_id, amount, kind, status, reference_id, idempotency_key, note, created_at\)/);
+  assert.match(posts, /-cost, postId, `post-cost:\$\{postId\}`/);
+  assert.match(posts, /balance: balance - cost/);
+  const app = read('src/pages/app.astro');
+  assert.match(app, /Setiap share link memakai \$\{cost\} poin/);
+  assert.match(app, /submitButton\.disabled = true/);
+});
+
+test('tampilan HP tidak overflow horizontal', () => {
+  const css = read('src/styles/global.css');
+  assert.match(css, /html, body \{ overflow-x: clip; \}/);
+  assert.match(css, /\.landing-hero, \.points-section \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+  assert.match(css, /\.preview-nav span \{ min-width: 0;/);
+  assert.match(css, /\.hero-preview \{ width: 100%; max-width: 100%;/);
+});

@@ -107,7 +107,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
     const today = startOfTodayIso();
 
-    const [activeCount, todayCount, totalCount, balance] = await Promise.all([
+    const [activeCount, todayCount, balance] = await Promise.all([
       db.execute({
         sql: `SELECT COUNT(*) AS total FROM posts
               WHERE user_id = ? AND is_demo = 0
@@ -119,10 +119,6 @@ export const POST: APIRoute = async ({ request }) => {
               WHERE user_id = ? AND created_at >= ? AND is_demo = 0`,
         args: [user.id, today],
       }),
-      db.execute({
-        sql: 'SELECT COUNT(*) AS total FROM posts WHERE user_id = ? AND is_demo = 0',
-        args: [user.id],
-      }),
       getBalance(db, user.id),
     ]);
 
@@ -133,8 +129,8 @@ export const POST: APIRoute = async ({ request }) => {
       return json({ error: 'Batas share link hari ini sudah tercapai.' }, 429);
     }
 
-    const isFirstPost = Number(totalCount.rows[0]?.total ?? 0) === 0;
-    const cost = isFirstPost ? 0 : settings.post_cost;
+    // Setiap share link memotong poin sesuai setting post_cost (termasuk link pertama).
+    const cost = settings.post_cost;
     if (balance < cost) {
       return json({ error: `Poin belum cukup. Share link membutuhkan ${cost} poin, poinmu ${balance}. Beri feedback berkualitas dulu.` }, 402);
     }
@@ -161,8 +157,7 @@ export const POST: APIRoute = async ({ request }) => {
                   AND (SELECT COUNT(*) FROM posts WHERE user_id = ? AND is_demo = 0
                     AND ((status = 'active' AND expires_at > ?) OR status = 'scheduled')) < ?
                   AND (SELECT COUNT(*) FROM posts WHERE user_id = ? AND created_at >= ? AND is_demo = 0) < ?
-                  AND (? = 0 OR (SELECT COALESCE(SUM(amount),0) FROM point_ledger WHERE user_id = ? AND status = 'available') >= ?)
-                  AND (? > 0 OR (SELECT COUNT(*) FROM posts WHERE user_id = ? AND is_demo = 0) = 0 OR ? = 0)`,
+                  AND (? = 0 OR (SELECT COALESCE(SUM(amount),0) FROM point_ledger WHERE user_id = ? AND status = 'available') >= ?)`,
             args: [
               postId, user.id, parsed.platform, parsed.url, parsed.normalizedUrl, parsed.videoId,
               title, niche, postStatus, now.toISOString(), expiresAt, selectedSession.id,
@@ -171,7 +166,6 @@ export const POST: APIRoute = async ({ request }) => {
               user.id, now.toISOString(), settings.max_active_posts,
               user.id, today, settings.daily_post_limit,
               cost, user.id, cost,
-              cost, user.id, settings.post_cost,
             ],
           }
         : {
@@ -180,13 +174,11 @@ export const POST: APIRoute = async ({ request }) => {
                   WHERE (SELECT COUNT(*) FROM posts WHERE user_id = ? AND is_demo = 0
                     AND ((status = 'active' AND expires_at > ?) OR status = 'scheduled')) < ?
                   AND (SELECT COUNT(*) FROM posts WHERE user_id = ? AND created_at >= ? AND is_demo = 0) < ?
-                  AND (? = 0 OR (SELECT COALESCE(SUM(amount),0) FROM point_ledger WHERE user_id = ? AND status = 'available') >= ?)
-                  AND (? > 0 OR (SELECT COUNT(*) FROM posts WHERE user_id = ? AND is_demo = 0) = 0 OR ? = 0)`,
+                  AND (? = 0 OR (SELECT COALESCE(SUM(amount),0) FROM point_ledger WHERE user_id = ? AND status = 'available') >= ?)`,
             args: [postId, user.id, parsed.platform, parsed.url, parsed.normalizedUrl, parsed.videoId, title, niche, now.toISOString(), expiresAt,
               user.id, now.toISOString(), settings.max_active_posts,
               user.id, today, settings.daily_post_limit,
-              cost, user.id, cost,
-              cost, user.id, settings.post_cost],
+              cost, user.id, cost],
           },
     ];
     if (cost > 0) {
@@ -209,11 +201,11 @@ export const POST: APIRoute = async ({ request }) => {
     return json({
       message: selectedSession
         ? postStatus === 'scheduled'
-          ? `Link terjadwal di ${selectedSession.name} ${selectedSession.date_label.toLowerCase()} pukul ${selectedSession.start_time}–${selectedSession.end_time} WIB.${cost ? ` ${cost} poin sudah dipotong.` : ' Link pertama gratis.'}`
-          : `Link langsung tampil di ${selectedSession.name} sampai pukul ${selectedSession.end_time} WIB.${cost ? ` ${cost} poin sudah dipotong.` : ' Link pertama gratis.'}`
-        : isFirstPost
-          ? 'Link pertamamu berhasil masuk feed tanpa biaya poin.'
-          : `Link berhasil masuk feed. ${cost} poin sudah dipotong.`,
+          ? `Link terjadwal di ${selectedSession.name} ${selectedSession.date_label.toLowerCase()} pukul ${selectedSession.start_time}–${selectedSession.end_time} WIB.${cost ? ` ${cost} poin sudah dipotong.` : ''}`
+          : `Link langsung tampil di ${selectedSession.name} sampai pukul ${selectedSession.end_time} WIB.${cost ? ` ${cost} poin sudah dipotong.` : ''}`
+        : cost
+          ? `Link berhasil masuk feed. ${cost} poin sudah dipotong.`
+          : 'Link berhasil masuk feed.',
       post_id: postId,
       balance: balance - cost,
       expires_at: expiresAt,

@@ -1495,3 +1495,92 @@ body.admin-locked .admin-content {
   .pending-toolbar #approveAllButton { grid-column: 1 / -1; }
   .reset-code-actions { grid-template-columns: 1fr; }
 }
+
+/* Perbaikan tampilan HP: satu lebar konsisten, tanpa overflow horizontal.
+   Penyebab overflow sebelumnya: kolom grid hero memakai 1fr (= minmax(auto,1fr))
+   sehingga melebar mengikuti min-content kartu preview (label nav nowrap),
+   membuat dokumen 450px di layar 360-430px dan teks hero terpotong kanan. */
+html, body { overflow-x: clip; }
+img, video, iframe { max-width: 100%; }
+.landing-hero, .points-section { grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr); }
+.points-section { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+.hero-copy, .hero-preview, .points-copy,
+.feature-card, .flow-card, .rules-grid article, .points-grid article,
+.preview-card, .panel, .stat, .mini-item, .pending-card, .session-card,
+.admin-profile-card, .legal-card, .auth-card { min-width: 0; }
+.preview-nav span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.feature-grid, .flow-grid, .rules-grid, .points-grid, .preview-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rules-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.points-grid, .preview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+h1, h2, h3, .hero-lead, .section-heading p, .points-copy p { overflow-wrap: break-word; }
+
+@media (max-width: 1080px) {
+  .landing-hero, .points-section { grid-template-columns: minmax(0, 1fr); }
+  .feature-grid, .flow-grid, .rules-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 820px) {
+  /* Margin kiri-kanan seragam: semua blok sejajar tepi shell yang sama. */
+  .landing-shell { width: 100%; padding: 10px 16px 28px; }
+  .landing-hero { padding: 40px 0 44px; gap: 30px; }
+  .landing-section { padding: 44px 0; }
+  .flow-section { padding-left: 18px; padding-right: 18px; }
+  .landing-cta { margin: 8px 0 0; padding: 26px 22px; }
+  .landing-footer { padding: 28px 0 0; }
+  .hero-copy h1 { font-size: clamp(34px, 10vw, 42px); line-height: 1.08; }
+  .hero-lead { font-size: 16px; line-height: 1.65; }
+  .hero-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .hero-actions .btn { width: 100%; }
+  .platform-row { margin-top: 20px; }
+  .hero-preview { width: 100%; max-width: 100%; padding: 14px; border-radius: 26px; transform: none; }
+  .preview-nav { gap: 4px; padding: 5px; }
+  .preview-nav span { padding: 8px 2px; font-size: 11px; }
+  .preview-grid, .feature-grid, .flow-grid, .points-grid, .rules-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview-card, .feature-card, .flow-card, .rules-grid article, .points-grid article { padding: 20px; }
+  .section-heading h2, .points-copy h2 { font-size: clamp(28px, 8vw, 36px); }
+  .landing-header { padding: 10px 12px; }
+  .landing-header .brand { min-width: 0; }
+  .landing-header .brand strong { white-space: nowrap; }
+  .auth-shell { width: 100%; padding-left: 16px; padding-right: 16px; }
+  .legal-shell { width: 100%; padding-left: 16px; padding-right: 16px; }
+  .shell { width: 100%; padding: 10px 12px; }
+  .layout, .left-column, .right-column, .feed-wrap { width: 100%; min-width: 0; }
+  .member-shell, .admin-shell { max-width: 100%; }
+  .member-page-head, .admin-page-head { min-width: 0; }
+  .member-hero h2 { font-size: clamp(30px, 9vw, 40px); }
+  .card-info { right: 84px; }
+  .table-wrap { max-width: 100%; }
+  .modal, .admin-modal { width: 100%; }
+  .toast { width: calc(100% - 24px); }
+}
+
+@media (max-width: 420px) {
+  .landing-shell { padding-left: 14px; padding-right: 14px; }
+  .hero-copy h1 { font-size: clamp(32px, 10.5vw, 38px); }
+  .preview-topbar strong { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .preview-nav span { font-size: 10.5px; }
+  .btn-large { padding: 13px 16px; font-size: 14.5px; }
+  .auth-card { padding: 24px 20px; border-radius: 26px; }
+  .panel { padding: 18px; }
+}
+
+@media (max-width: 900px) {
+  .session-admin-layout, .admin-profile-grid,
+  .member-share-layout, .member-profile-layout,
+  .admin-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .session-form-card, .session-card-list, .admin-profile-card { min-width: 0; }
+  .session-time-grid, .admin-profile-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-profile-photo-wrap { flex-wrap: wrap; }
+  .admin-profile-photo-wrap > div { min-width: 0; }
+  .pending-toolbar > div { max-width: 100%; }
+  .review-actions .btn, .admin-actions button { max-width: 100%; }
+}
+@media (max-width: 620px) {
+  .admin-profile-fields { grid-template-columns: minmax(0, 1fr); }
+  .member-summary-grid, .member-steps, .member-list-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-content .admin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -21,7 +21,7 @@ Fitur utama:
 - Poin selamat datang.
 - Feedback terstruktur berdasarkan aspek video.
 - Poin hanya untuk feedback spesifik, bukan klik/like/follow eksternal.
-- Share link pertama gratis, berikutnya memakai poin.
+- Setiap share link memakai poin sesuai setting `post_cost` (default 50), langsung dipotong dari saldo dan tercatat di ledger.
 - Video yang sama boleh dimasukkan lagi tanpa larangan duplikat dan tanpa cooldown.
 - Batas feedback harian dan batas poin dari kreator yang sama.
 - Ledger poin di database.

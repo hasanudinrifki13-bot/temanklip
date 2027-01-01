@@ -428,7 +428,7 @@ export const prerender = false;
             ? `Poinmu cukup untuk share link berikutnya (${cost} poin).`
             : `Butuh ${cost - state.balance} poin lagi untuk share link berikutnya. Feedback berkualitas memberi ${data.settings.feedback_points} poin.`
           : 'Masuk untuk mulai mengumpulkan poin.';
-        $('shareHint').textContent = `Link pertama gratis. Link berikutnya memakai ${cost} poin. Pilih sesi tampil dan kuotanya; video yang sama boleh dimasukkan lagi tanpa cooldown.`;
+        $('shareHint').textContent = `Setiap share link memakai ${cost} poin dan langsung dipotong dari saldomu. Pilih sesi tampil dan kuotanya; video yang sama boleh dimasukkan lagi tanpa cooldown.`;
 
         if (state.user) {
           const complete = profileComplete();
@@ -460,7 +460,7 @@ export const prerender = false;
           <article class="mini-item">
             <strong>${escapeHtml(post.title)}</strong>
             <p>${escapeHtml(platformNames[post.platform] || post.platform)} · ${escapeHtml(post.niche)} · ${post.feedback_count || 0} feedback · ${escapeHtml({active:'Aktif',scheduled:'Terjadwal',hidden:'Disembunyikan',removed:'Dihapus',expired:'Selesai'}[post.status] || post.status)}${post.session_name ? ` · ${escapeHtml(post.session_name)} ${escapeHtml(post.session_date || '')}` : ''}</p>
-          </article>`).join('') : '<p class="muted small">Belum ada video. Share link pertamamu gratis.</p>';
+          </article>`).join('') : '<p class="muted small">Belum ada video. Share link videomu untuk mulai tampil di feed.</p>';
 
         const feedback = data.feedback_received || [];
         $('summaryFeedback').textContent = feedback.length;
@@ -733,6 +733,9 @@ export const prerender = false;
 
       $('shareForm').addEventListener('submit', async (event) => {
         event.preventDefault();
+        const submitButton = event.target.querySelector('button[type="submit"]');
+        if (submitButton?.disabled) return;
+        if (submitButton) submitButton.disabled = true;
         try {
           const data = await api('/api/posts', { method: 'POST', body: JSON.stringify({
             url: $('shareUrl').value, title: $('shareTitle').value, niche: $('shareNiche').value,
@@ -741,6 +744,7 @@ export const prerender = false;
           event.target.reset(); toast(data.message); await refreshAll();
           showMemberTab(data.status === 'scheduled' ? 'videoku' : 'cari-poin');
         } catch (error) { toast(error.message, true); }
+        finally { if (submitButton) submitButton.disabled = false; }
       });
       $('aspectGrid').addEventListener('click', (event) => {
         const button = event.target.closest('button');
