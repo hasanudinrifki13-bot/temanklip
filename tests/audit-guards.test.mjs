@@ -59,7 +59,7 @@ test('setiap share link memotong poin sesuai post_cost, termasuk link pertama', 
 
 test('tampilan HP tidak overflow horizontal', () => {
   const css = read('src/styles/global.css');
-  assert.match(css, /html, body \{ overflow-x: clip; \}/);
+  assert.match(css, /html, body \{ overflow-x: hidden; overflow-x: clip; \}/);
   assert.match(css, /\.landing-hero, \.points-section \{ grid-template-columns: minmax\(0, 1fr\); \}/);
   assert.match(css, /\.preview-nav span \{ min-width: 0;/);
   assert.match(css, /\.hero-preview \{ width: 100%; max-width: 100%;/);

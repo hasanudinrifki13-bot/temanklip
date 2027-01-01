@@ -1500,7 +1500,7 @@ body.admin-locked .admin-content {
    Penyebab overflow sebelumnya: kolom grid hero memakai 1fr (= minmax(auto,1fr))
    sehingga melebar mengikuti min-content kartu preview (label nav nowrap),
    membuat dokumen 450px di layar 360-430px dan teks hero terpotong kanan. */
-html, body { overflow-x: clip; }
+html, body { overflow-x: hidden; overflow-x: clip; }
 img, video, iframe { max-width: 100%; }
 .landing-hero, .points-section { grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr); }
 .points-section { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
@@ -1518,6 +1518,8 @@ h1, h2, h3, .hero-lead, .section-heading p, .points-copy p { overflow-wrap: brea
 
 @media (max-width: 1080px) {
   .landing-hero, .points-section { grid-template-columns: minmax(0, 1fr); }
+  /* Kartu preview lurus di HP/tablet, tanpa rotasi miring. */
+  .hero-preview { transform: none; }
   .feature-grid, .flow-grid, .rules-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
