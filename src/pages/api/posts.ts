@@ -8,6 +8,7 @@ import {
   getSettings,
   isSameOrigin,
   notifyUser,
+  platformSlug,
   refreshScheduledPosts,
   json,
   parseVideoUrl,
@@ -27,14 +28,15 @@ export const GET: APIRoute = async ({ request, url }) => {
     const settings = await getSettings(db);
     const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
     const limit = 20;
-    const platform = url.searchParams.get('platform') ?? 'all';
+    const platform = platformSlug(user.social_platform);
+    if (!platform) {
+      return json({ error: 'Pilih platform utama di profil dulu agar tugas Cari Poin sesuai platformmu.' }, 403);
+    }
     const niche = url.searchParams.get('niche') ?? 'all';
     const args: Array<string | number> = [new Date().toISOString(), user.id];
     let filter = '';
-    if (['tiktok', 'youtube', 'facebook', 'shopee'].includes(platform)) {
-      filter += ' AND p.platform = ?';
-      args.push(platform);
-    }
+    filter += ' AND p.platform = ?';
+    args.push(platform);
     if (niche !== 'all') {
       filter += ' AND p.niche = ?';
       args.push(niche);
@@ -64,7 +66,7 @@ export const GET: APIRoute = async ({ request, url }) => {
       const post = row as unknown as Post & { already_feedback: number };
       return { ...post, embed_url: embedUrlFor(post), is_mine: user?.id === post.user_id };
     });
-    return json({ posts, page, has_more: hasMore });
+    return json({ posts, page, has_more: hasMore, platform });
   } catch (error) {
     console.error(error);
     return json({ error: 'Feed gagal dimuat.' }, 500);
@@ -92,6 +94,9 @@ export const POST: APIRoute = async ({ request }) => {
     if (!allowedNiches.includes(niche)) return json({ error: 'Pilih niche yang valid.' }, 400);
     if (String(body.url ?? '').length > 500) return json({ error: 'Link video terlalu panjang.' }, 400);
     if (!parsed) return json({ error: 'Link tidak dikenali. Gunakan link TikTok, YouTube, Facebook, atau Shopee Video.' }, 400);
+    if (parsed.platform !== platformSlug(user.social_platform)) {
+      return json({ error: `Platform utamamu ${user.social_platform}. Share link dari platform tersebut, atau ganti platform utama di Profil.` }, 400);
+    }
     if (title.length < 8) return json({ error: 'Judul minimal 8 karakter agar kreator lain paham isi videomu.' }, 400);
 
     const settings = await getSettings(db);
@@ -107,7 +112,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
     const today = startOfTodayIso();
 
-    const [activeCount, todayCount, balance] = await Promise.all([
+    const [activeCount, todayCount, balance, previousPosts] = await Promise.all([
       db.execute({
         sql: `SELECT COUNT(*) AS total FROM posts
               WHERE user_id = ? AND is_demo = 0
@@ -120,6 +125,10 @@ export const POST: APIRoute = async ({ request }) => {
         args: [user.id, today],
       }),
       getBalance(db, user.id),
+      db.execute({
+        sql: 'SELECT COUNT(*) AS total FROM posts WHERE user_id = ? AND is_demo = 0',
+        args: [user.id],
+      }),
     ]);
 
     if (Number(activeCount.rows[0]?.total ?? 0) >= settings.max_active_posts) {
@@ -129,8 +138,8 @@ export const POST: APIRoute = async ({ request }) => {
       return json({ error: 'Batas share link hari ini sudah tercapai.' }, 429);
     }
 
-    // Setiap share link memotong poin sesuai setting post_cost (termasuk link pertama).
-    const cost = settings.post_cost;
+    const isFirstPost = Number(previousPosts.rows[0]?.total ?? 0) === 0;
+    const cost = isFirstPost ? settings.first_post_cost : settings.post_cost;
     if (balance < cost) {
       return json({ error: `Poin belum cukup. Share link membutuhkan ${cost} poin, poinmu ${balance}. Beri feedback berkualitas dulu.` }, 402);
     }

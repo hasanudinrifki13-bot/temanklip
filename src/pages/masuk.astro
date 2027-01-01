@@ -70,6 +70,30 @@ export const prerender = false;
               
             </div>
           </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="registerPlatform">Platform yang digunakan</label>
+              <select id="registerPlatform" required>
+                <option value="">Pilih platform</option>
+                <option>TikTok</option><option>Facebook</option><option>YouTube</option><option>Shopee Video</option>
+              </select>
+              <small>Tugas Cari Poin akan mengikuti platform ini.</small>
+            </div>
+            <div class="field">
+              <label for="registerNiche">Niche utama</label>
+              <select id="registerNiche" required>
+                <option>Umum</option><option>Edukasi</option><option>Tutorial</option><option>Affiliate</option>
+                <option>Kuliner</option><option>Komedi</option><option>Gaming</option><option>Musik</option>
+                <option>Bisnis</option><option>Komunitas</option><option>Teknologi</option><option>Lifestyle</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="registerProfileUrl">Link atau nama profil</label>
+            <input id="registerProfileUrl" placeholder="Contoh: https://www.tiktok.com/@namakamu atau @namakamu" required />
+            <small>Harus sesuai platform yang dipilih. Nanti bisa diganti dari menu Profil setelah login.</small>
+          </div>
           <div class="field">
             <label for="registerNote">Catatan untuk admin <span class="muted">(opsional)</span></label>
             <textarea id="registerNote" maxlength="500" placeholder="Opsional"></textarea>
@@ -225,6 +249,9 @@ export const prerender = false;
               username: $('registerUsername').value,
               email: $('registerEmail').value,
               whatsapp: $('registerWhatsapp').value,
+              social_platform: $('registerPlatform').value,
+              niche: $('registerNiche').value,
+              social_profile_url: $('registerProfileUrl').value,
               registration_note: $('registerNote').value,
               password: $('registerPassword').value,
               website: $('registerWebsite').value,

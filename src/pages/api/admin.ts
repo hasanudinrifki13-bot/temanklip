@@ -162,14 +162,14 @@ export const POST: APIRoute = async ({ request }) => {
 
   if (action === 'settings') {
     const allowed = [
-      'feedback_points', 'helpful_bonus', 'post_cost', 'post_duration_hours',
+      'feedback_points', 'helpful_bonus', 'first_post_cost', 'post_cost', 'post_duration_hours',
       'daily_feedback_limit', 'daily_post_limit', 'max_active_posts',
       'pair_daily_limit', 'welcome_points', 'show_demo_posts', 'announcement',
     ];
     const ranges: Record<string, [number, number]> = {
-      feedback_points: [0, 1000], helpful_bonus: [0, 1000], post_cost: [0, 10000],
+      feedback_points: [0, 1000], helpful_bonus: [0, 1000], first_post_cost: [0, 10000], post_cost: [0, 10000],
       post_duration_hours: [1, 720], daily_feedback_limit: [0, 1000],
-      daily_post_limit: [0, 100], max_active_posts: [1, 100],
+      daily_post_limit: [1, 20], max_active_posts: [1, 100],
       pair_daily_limit: [0, 100], welcome_points: [0, 10000], show_demo_posts: [0, 1],
     };
     const statements = [];
@@ -500,6 +500,34 @@ export const POST: APIRoute = async ({ request }) => {
     }
     await auditAdmin(db, 'user_status', `${String(body.user_id ?? '')} -> ${status}`);
     return json({ message: 'Status pengguna diperbarui.' });
+  }
+
+  if (action === 'user_delete') {
+    const userId = String(body.user_id ?? '');
+    const target = await db.execute({
+      sql: `SELECT id, username, display_name, email, status FROM users
+            WHERE id = ? AND username != 'temanklip'`,
+      args: [userId],
+    });
+    const user = target.rows[0];
+    if (!user) return json({ error: 'Pengguna tidak ditemukan.' }, 404);
+    if (String(user.status) !== 'blocked') {
+      return json({ error: 'Akun hanya bisa dihapus permanen setelah statusnya Diblokir.' }, 409);
+    }
+    await db.batch([
+      { sql: 'DELETE FROM feedback WHERE user_id = ? OR post_id IN (SELECT id FROM posts WHERE user_id = ?)', args: [userId, userId] },
+      { sql: 'DELETE FROM reports WHERE reporter_id = ? OR post_id IN (SELECT id FROM posts WHERE user_id = ?)', args: [userId, userId] },
+      { sql: 'DELETE FROM point_ledger WHERE user_id = ?', args: [userId] },
+      { sql: 'DELETE FROM notifications WHERE user_id = ?', args: [userId] },
+      { sql: 'DELETE FROM password_reset_requests WHERE user_id = ?', args: [userId] },
+      { sql: 'DELETE FROM sessions WHERE user_id = ?', args: [userId] },
+      { sql: 'DELETE FROM risk_events WHERE user_id = ?', args: [userId] },
+      { sql: 'DELETE FROM posts WHERE user_id = ?', args: [userId] },
+      { sql: 'DELETE FROM auth_otps WHERE email = ?', args: [String(user.email ?? '')] },
+      { sql: "DELETE FROM users WHERE id = ? AND status = 'blocked'", args: [userId] },
+    ], 'write');
+    await auditAdmin(db, 'user_delete', `${String(user.username)} (${String(user.display_name)}) dihapus permanen setelah diblokir`);
+    return json({ message: `Akun @${String(user.username)} sudah dihapus permanen. Username, email, dan WhatsApp-nya sekarang bisa dipakai daftar baru.` });
   }
 
   if (action === 'point_adjust') {

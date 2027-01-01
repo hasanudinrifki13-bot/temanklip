@@ -9,9 +9,9 @@ export const GET: APIRoute = async ({ request }) => {
     await refreshScheduledPosts(db);
     const settings = await getSettings(db);
     const user = await getCurrentUser(db, request);
-    if (!user) return json({ user: null, balance: 0, settings, sessions: await getDisplaySessionOptions(db), my_posts: [], feedback_received: [], point_history: [], unread_notifications: 0 });
+    if (!user) return json({ user: null, balance: 0, settings, sessions: await getDisplaySessionOptions(db), my_posts: [], feedback_received: [], point_history: [], unread_notifications: 0, has_posted: false });
 
-    const [balance, sessions, myPosts, feedbackReceived, pointHistory, unread] = await Promise.all([
+    const [balance, sessions, myPosts, feedbackReceived, pointHistory, unread, previousPosts] = await Promise.all([
       getBalance(db, user.id),
       getDisplaySessionOptions(db),
       db.execute({
@@ -42,6 +42,10 @@ export const GET: APIRoute = async ({ request }) => {
         sql: 'SELECT COUNT(*) AS total FROM notifications WHERE user_id = ? AND read_at IS NULL',
         args: [user.id],
       }),
+      db.execute({
+        sql: 'SELECT COUNT(*) AS total FROM posts WHERE user_id = ? AND is_demo = 0',
+        args: [user.id],
+      }),
     ]);
 
     return json({
@@ -53,6 +57,7 @@ export const GET: APIRoute = async ({ request }) => {
       feedback_received: feedbackReceived.rows,
       point_history: pointHistory.rows,
       unread_notifications: Number(unread.rows[0]?.total ?? 0),
+      has_posted: Number(previousPosts.rows[0]?.total ?? 0) > 0,
     });
   } catch (error) {
     console.error(error);

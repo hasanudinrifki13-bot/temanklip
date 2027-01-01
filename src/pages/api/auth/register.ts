@@ -1,5 +1,8 @@
 import type { APIRoute } from 'astro';
-import { checkRateLimit, ensureDb, hashPassword, isSameOrigin, json, readJson } from '../../../lib/db';
+import {
+  checkRateLimit, ensureDb, hashPassword, isSameOrigin, json,
+  normalizeSocialProfileUrl, readJson, SOCIAL_NICHES, SOCIAL_PLATFORMS,
+} from '../../../lib/db';
 import { getAdminUsername } from '../../../lib/admin-auth';
 
 export const prerender = false;
@@ -23,7 +26,12 @@ export const POST: APIRoute = async ({ request }) => {
     const displayName = String(body.display_name ?? '').trim();
     const email = String(body.email ?? '').trim().toLowerCase();
     const whatsapp = normalizeWhatsapp(String(body.whatsapp ?? ''));
-    const niche = 'Umum';
+    const socialPlatform = String(body.social_platform ?? '').trim();
+    const niche = String(body.niche ?? 'Umum').trim();
+    const socialProfileUrl = normalizeSocialProfileUrl(
+      socialPlatform,
+      String(body.social_profile_url ?? ''),
+    );
     const registrationNote = String(body.registration_note ?? '').trim().slice(0, 500);
     const password = String(body.password ?? '');
 
@@ -38,6 +46,15 @@ export const POST: APIRoute = async ({ request }) => {
     }
     if (!/^62\d{8,14}$/.test(whatsapp)) {
       return json({ error: 'Nomor WhatsApp tidak valid. Contoh: 081234567890.' }, 400);
+    }
+    if (!(SOCIAL_PLATFORMS as readonly string[]).includes(socialPlatform)) {
+      return json({ error: 'Pilih platform yang ingin kamu gunakan.' }, 400);
+    }
+    if (!(SOCIAL_NICHES as readonly string[]).includes(niche)) {
+      return json({ error: 'Pilih niche utama yang valid.' }, 400);
+    }
+    if (!socialProfileUrl) {
+      return json({ error: 'Masukkan link atau nama profil yang sesuai dengan platform pilihanmu.' }, 400);
     }
     if (password.length < 8 || password.length > 128) {
       return json({ error: 'Password harus 8–128 karakter.' }, 400);
@@ -87,13 +104,14 @@ export const POST: APIRoute = async ({ request }) => {
         sql: `UPDATE users SET
                 username = ?, display_name = ?, niche = ?, password_hash = ?,
                 status = 'pending', email = ?, email_verified_at = NULL,
-                auth_provider = 'manual', whatsapp = ?, social_platform = NULL,
-                social_profile_url = NULL, profile_completed_at = NULL,
+                auth_provider = 'manual', whatsapp = ?, social_platform = ?,
+                social_profile_url = ?, profile_completed_at = ?,
                 registration_note = ?, review_note = NULL,
                 reviewed_at = NULL, created_at = ?, last_login_at = NULL
               WHERE id = ?`,
         args: [
           username, displayName, niche, passwordHash, email, whatsapp,
+          socialPlatform, socialProfileUrl, now,
           registrationNote || null, now,
           String(existing.id),
         ],
@@ -103,11 +121,13 @@ export const POST: APIRoute = async ({ request }) => {
       await db.execute({
         sql: `INSERT INTO users(
                 id, username, display_name, niche, password_hash, role, status,
-                email, auth_provider, whatsapp, registration_note, created_at
-              ) VALUES (?, ?, ?, ?, ?, 'user', 'pending', ?, 'manual', ?, ?, ?)`,
+                email, auth_provider, whatsapp, social_platform, social_profile_url,
+                profile_completed_at, registration_note, created_at
+              ) VALUES (?, ?, ?, ?, ?, 'user', 'pending', ?, 'manual', ?, ?, ?, ?, ?, ?)`,
         args: [
           crypto.randomUUID(), username, displayName, niche, passwordHash,
-          email, whatsapp, registrationNote || null, now,
+          email, whatsapp, socialPlatform, socialProfileUrl, now,
+          registrationNote || null, now,
         ],
       });
     }

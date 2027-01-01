@@ -67,6 +67,7 @@ export interface DisplaySessionOption extends DisplaySession {
 export interface Settings {
   feedback_points: number;
   helpful_bonus: number;
+  first_post_cost: number;
   post_cost: number;
   post_duration_hours: number;
   daily_feedback_limit: number;
@@ -81,6 +82,7 @@ export interface Settings {
 const DEFAULT_SETTINGS: Settings = {
   feedback_points: 10,
   helpful_bonus: 5,
+  first_post_cost: 20,
   post_cost: 50,
   post_duration_hours: 48,
   daily_feedback_limit: 10,
@@ -91,6 +93,51 @@ const DEFAULT_SETTINGS: Settings = {
   show_demo_posts: 1,
   announcement: 'Beri masukan yang spesifik, kumpulkan poin, lalu tampilkan videomu di feed TemanKlip.',
 };
+
+export const SOCIAL_PLATFORMS = ['TikTok', 'Facebook', 'YouTube', 'Shopee Video'] as const;
+export const SOCIAL_NICHES = [
+  'Umum', 'Edukasi', 'Tutorial', 'Affiliate', 'Kuliner', 'Komedi',
+  'Gaming', 'Musik', 'Bisnis', 'Komunitas', 'Teknologi', 'Lifestyle',
+] as const;
+
+export function platformSlug(platform: string | null | undefined): Platform | null {
+  const normalized = String(platform ?? '').trim().toLowerCase();
+  if (normalized === 'tiktok') return 'tiktok';
+  if (normalized === 'facebook') return 'facebook';
+  if (normalized === 'youtube') return 'youtube';
+  if (normalized === 'shopee' || normalized === 'shopee video') return 'shopee';
+  return null;
+}
+
+export function normalizeSocialProfileUrl(platform: string, value: string): string | null {
+  const raw = value.trim();
+  if (!raw || raw.length > 500) return null;
+  const slug = platformSlug(platform);
+  if (!slug) return null;
+
+  if (!/^https?:\/\//i.test(raw)) {
+    const handle = raw.replace(/^@/, '').replace(/\s+/g, '');
+    if (!/^[A-Za-z0-9._-]{2,80}$/.test(handle)) return null;
+    if (slug === 'tiktok') return `https://www.tiktok.com/@${handle}`;
+    if (slug === 'youtube') return `https://www.youtube.com/@${handle}`;
+    if (slug === 'facebook') return `https://www.facebook.com/${handle}`;
+    return `https://shopee.co.id/${handle}`;
+  }
+
+  try {
+    const url = new URL(raw);
+    if (!['http:', 'https:'].includes(url.protocol)) return null;
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    const isHost = (domain: string) => host === domain || host.endsWith(`.${domain}`);
+    const ok = slug === 'tiktok' ? isHost('tiktok.com')
+      : slug === 'youtube' ? isHost('youtube.com') || host === 'youtu.be'
+      : slug === 'facebook' ? isHost('facebook.com') || host === 'fb.watch'
+      : isHost('shopee.co.id') || isHost('shopee.com') || host === 'shp.ee';
+    return ok ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 let client: Client | null = null;
 let initPromise: Promise<void> | null = null;
@@ -441,19 +488,42 @@ export function nextDisplaySessionOccurrence(session: DisplaySession, now = new 
 
 export async function refreshScheduledPosts(db: Client, now = new Date()): Promise<void> {
   const iso = now.toISOString();
-  await db.batch([
-    {
+  const expiring = await db.execute({
+    sql: `SELECT id, user_id, title FROM posts
+          WHERE display_session_id IS NOT NULL AND status IN ('scheduled', 'active')
+            AND scheduled_end_at IS NOT NULL AND scheduled_end_at <= ?
+          LIMIT 200`,
+    args: [iso],
+  });
+  for (const post of expiring.rows) {
+    const updated = await db.execute({
       sql: `UPDATE posts SET status = 'expired'
-            WHERE display_session_id IS NOT NULL AND status IN ('scheduled', 'active')
-              AND scheduled_end_at IS NOT NULL AND scheduled_end_at <= ?`,
-      args: [iso],
-    },
-    {
+            WHERE id = ? AND status IN ('scheduled', 'active') AND scheduled_end_at <= ?`,
+      args: [String(post.id), iso],
+    });
+    if (Number(updated.rowsAffected ?? 0) > 0) {
+      await notifyUser(db, String(post.user_id), 'post_expired', 'Sesi video selesai',
+        `${String(post.title)} sudah selesai tampil di feed.`, '/app#videoku');
+    }
+  }
+
+  const starting = await db.execute({
+    sql: `SELECT id, user_id, title FROM posts
+          WHERE status = 'scheduled' AND scheduled_start_at <= ? AND scheduled_end_at > ?
+          LIMIT 200`,
+    args: [iso, iso],
+  });
+  for (const post of starting.rows) {
+    const updated = await db.execute({
       sql: `UPDATE posts SET status = 'active'
-            WHERE status = 'scheduled' AND scheduled_start_at <= ? AND scheduled_end_at > ?`,
-      args: [iso, iso],
-    },
-  ], 'write');
+            WHERE id = ? AND status = 'scheduled' AND scheduled_start_at <= ? AND scheduled_end_at > ?`,
+      args: [String(post.id), iso, iso],
+    });
+    if (Number(updated.rowsAffected ?? 0) > 0) {
+      await notifyUser(db, String(post.user_id), 'post_active', 'Video mulai tampil',
+        `${String(post.title)} sekarang tampil di feed TemanKlip.`, '/app#videoku');
+    }
+  }
 }
 
 export async function getDisplaySessionOptions(

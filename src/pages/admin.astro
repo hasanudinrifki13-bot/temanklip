@@ -108,10 +108,11 @@ export const prerender = false;
             <div class="settings-grid">
               <div class="field"><label>Poin feedback</label><input name="feedback_points" type="number" min="0" /></div>
               <div class="field"><label>Bonus feedback membantu</label><input name="helpful_bonus" type="number" min="0" /></div>
-              <div class="field"><label>Biaya share link</label><input name="post_cost" type="number" min="0" /></div>
+              <div class="field"><label>Biaya share link pertama</label><input name="first_post_cost" type="number" min="0" max="10000" /><small>Samakan dengan poin selamat datang agar member baru bisa langsung share.</small></div>
+              <div class="field"><label>Biaya share link berikutnya</label><input name="post_cost" type="number" min="0" max="10000" /></div>
               <div class="field"><label>Durasi tampil (jam)</label><input name="post_duration_hours" type="number" min="1" /></div>
               <div class="field"><label>Batas feedback berpoin/hari</label><input name="daily_feedback_limit" type="number" min="0" /></div>
-              <div class="field"><label>Batas share link/hari</label><input name="daily_post_limit" type="number" min="0" /></div>
+              <div class="field"><label>Batas share link/hari</label><input name="daily_post_limit" type="number" min="1" max="20" required /><small>Pembatas harian per member. Rekomendasi awal: 2.</small></div>
               <div class="field"><label>Maksimal link aktif</label><input name="max_active_posts" type="number" min="1" /></div>
               <div class="field"><label>Batas poin per kreator/hari</label><input name="pair_daily_limit" type="number" min="0" /></div>
               <div class="field"><label>Poin selamat datang</label><input name="welcome_points" type="number" min="0" /></div>
@@ -335,7 +336,7 @@ export const prerender = false;
           <tr>
             <td class="pending-check"><input class="pending-select" type="checkbox" value="${escapeHtml(user.id)}" aria-label="Pilih ${escapeHtml(user.display_name)}" /></td>
             <td><div class="pending-person"><span class="pending-avatar">${escapeHtml((user.display_name || 'T').trim().charAt(0).toUpperCase())}</span><span><strong>${escapeHtml(user.display_name)}</strong><small>@${escapeHtml(user.username)}</small></span></div></td>
-            <td>${escapeHtml(user.email || '-')}${user.whatsapp ? `<br><a class="pending-wa" href="https://wa.me/${escapeHtml(user.whatsapp)}" target="_blank" rel="noreferrer">WhatsApp ${escapeHtml(user.whatsapp)}</a>` : ''}</td>
+            <td>${escapeHtml(user.email || '-')}${user.social_platform ? `<br><strong>${escapeHtml(user.social_platform)}</strong> · ${escapeHtml(user.niche || 'Umum')}` : ''}${user.social_profile_url ? `<br><a class="pending-wa" href="${escapeHtml(user.social_profile_url)}" target="_blank" rel="noreferrer">Buka profil</a>` : ''}${user.whatsapp ? `<br><a class="pending-wa" href="https://wa.me/${escapeHtml(user.whatsapp)}" target="_blank" rel="noreferrer">WhatsApp ${escapeHtml(user.whatsapp)}</a>` : ''}</td>
             <td class="pending-note-cell">${escapeHtml(user.registration_note || '-')}</td>
             <td>${escapeHtml(new Date(user.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}</td>
             <td><span class="status status-pending">Menunggu</span></td>
@@ -375,6 +376,7 @@ export const prerender = false;
           <td><div class="admin-actions">
             ${user.status === 'pending' ? `<button class="btn btn-approve" data-review="${escapeHtml(user.id)}" data-decision="approve" data-name="${escapeHtml(user.display_name)}" data-username="${escapeHtml(user.username)}" type="button">Terima</button><button class="btn btn-reject" data-review="${escapeHtml(user.id)}" data-decision="reject" data-name="${escapeHtml(user.display_name)}" data-username="${escapeHtml(user.username)}" type="button">Tolak</button>` : ''}
             ${['active', 'limited', 'blocked'].includes(user.status) ? `<button class="btn btn-ghost" data-user="${escapeHtml(user.id)}" data-status="active" type="button">Aktif</button><button class="btn btn-ghost" data-user="${escapeHtml(user.id)}" data-status="limited" type="button">Batasi</button><button class="btn btn-ghost" data-user="${escapeHtml(user.id)}" data-status="blocked" type="button">Blokir</button><button class="btn btn-ghost" data-point-adjust="${escapeHtml(user.id)}" data-name="${escapeHtml(user.display_name)}" type="button">Atur poin</button>` : ''}
+            ${user.status === 'blocked' ? `<button class="btn btn-reject" data-user-delete="${escapeHtml(user.id)}" data-name="${escapeHtml(user.display_name)}" data-username="${escapeHtml(user.username)}" type="button">Hapus akun</button>` : ''}
             ${user.status === 'rejected' ? '<span class="muted">Dapat daftar ulang</span>' : ''}
           </div></td></tr>`).join('') : '<tr><td colspan="5">Belum ada pengguna.</td></tr>';
         document.querySelectorAll('[data-report]').forEach((button) => button.addEventListener('click', () => action({ action: 'report_status', report_id: button.dataset.report, status: button.dataset.status }).catch((e) => toast(e.message, true))));
@@ -392,6 +394,20 @@ export const prerender = false;
               <div class="field"><label for="actionNote">Alasan penyesuaian</label><textarea id="actionNote" maxlength="240" placeholder="Contoh: Bonus membantu member baru" required></textarea></div>`,
             onSubmit: async () => {
               await action({ action: 'point_adjust', user_id: button.dataset.pointAdjust, amount: Number($('actionAmount').value), note: $('actionNote').value.trim() });
+            },
+          });
+        }));
+
+        document.querySelectorAll('[data-user-delete]').forEach((button) => button.addEventListener('click', () => {
+          openActionModal({
+            eyebrow: 'Kelola pengguna', icon: '⚠️', iconClass: 'reject',
+            title: 'Hapus akun permanen?',
+            description: `Akun ${button.dataset.name} (@${button.dataset.username}) sedang diblokir. Seluruh data akun, video, feedback, poin, dan sesinya akan dihapus permanen. Setelah itu username, email, dan WhatsApp-nya bisa dipakai untuk daftar akun baru. Tindakan ini tidak bisa dibatalkan.`,
+            submitText: 'Ya, hapus permanen', submitClass: 'btn-reject',
+            fields: '<div class="field"><label for="deleteConfirm">Ketik HAPUS untuk konfirmasi</label><input id="deleteConfirm" autocomplete="off" placeholder="HAPUS" required /></div>',
+            onSubmit: async () => {
+              if ($('deleteConfirm').value.trim() !== 'HAPUS') throw new Error('Ketik HAPUS terlebih dahulu.');
+              await action({ action: 'user_delete', user_id: button.dataset.userDelete });
             },
           });
         }));

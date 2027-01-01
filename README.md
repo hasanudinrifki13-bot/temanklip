@@ -12,22 +12,22 @@ Struktur halaman:
 Fitur utama:
 
 - Feed scroll vertikal satu video per layar.
-- Filter platform dan niche.
+- Feed tugas mengikuti platform utama member dan dapat difilter berdasarkan niche.
 - Pendaftaran manual hanya dengan nama, username, email, WhatsApp, catatan, dan password.
-- Setelah diterima dan login, member melengkapi profil: platform utama, niche, dan link akun video. Share link dibuka setelah profil lengkap.
+- Saat daftar, member memilih platform utama, niche, dan link/nama profil. Setelah login, platform dapat diganti dari Profil dan tugas feed langsung menyesuaikan. Profil publik tersedia di `/kreator/[username]`.
 - Akun baru berstatus `pending`; admin menerima atau menolak dari panel `/admin`. Akun pending/ditolak tidak bisa masuk.
 - Poin selamat datang diberikan hanya setelah pendaftaran diterima admin.
 - Login Google/OTP tidak ditampilkan untuk saat ini; kode provider lama tetap tunduk pada verifikasi admin bila diaktifkan kembali.
 - Poin selamat datang.
 - Feedback terstruktur berdasarkan aspek video.
 - Poin hanya untuk feedback spesifik, bukan klik/like/follow eksternal.
-- Setiap share link memakai poin sesuai setting `post_cost` (default 50), langsung dipotong dari saldo dan tercatat di ledger.
+- Share link pertama memakai `first_post_cost` (default 20, sama dengan poin selamat datang), berikutnya memakai `post_cost` (default 50). Keduanya dan `daily_post_limit` dapat diatur admin; poin langsung dipotong dan tercatat di ledger.
 - Video yang sama boleh dimasukkan lagi tanpa larangan duplikat dan tanpa cooldown.
 - Batas feedback harian dan batas poin dari kreator yang sama.
 - Ledger poin di database.
 - Laporan video dan penyembunyian otomatis setelah 3 laporan terbuka.
 - Panel admin untuk pengaturan poin, kelola sesi tampil, moderasi postingan, laporan, dan status pengguna.
-- Sesi tampil berulang setiap hari (WIB): admin mengatur nama, jam mulai, jam selesai, kuota, dan status aktif. Member memilih sesi saat share link; postingan terjadwal otomatis tampil pada jam mulai, berhenti pada jam selesai, dan sesi penuh tidak dapat dipilih. Default awal: Sesi 1 09.00–11.00 kuota 20, Sesi 2 13.00–15.00 kuota 20, Sesi 3 19.00–21.00 kuota 30.
+- Sesi tampil berulang setiap hari (WIB): admin mengatur nama, jam mulai, jam selesai, kuota, dan status aktif. Member memilih sesi saat share link; postingan terjadwal otomatis tampil pada jam mulai dan berhenti pada jam selesai melalui Cloudflare Cron setiap menit, dan sesi penuh tidak dapat dipilih. Default awal: Sesi 1 09.00–11.00 kuota 20, Sesi 2 13.00–15.00 kuota 20, Sesi 3 19.00–21.00 kuota 30.
 - Embed resmi YouTube/TikTok/Facebook bila tersedia; Shopee memakai tombol buka asli.
 
 ## Environment variable

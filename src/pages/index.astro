@@ -29,8 +29,7 @@ export const prerender = false;
           <a href="#aturan">Aturan</a>
         </nav>
         <div class="landing-header-actions">
-          <a class="btn btn-ghost" id="landingLogin" href="/masuk">Masuk</a>
-          <a class="btn btn-primary" id="landingRegister" href="/masuk?mode=daftar">Daftar</a>
+          <a class="btn btn-primary" id="landingLogin" href="/masuk">Masuk</a>
         </div>
       </header>
 
@@ -94,7 +93,7 @@ export const prerender = false;
             <article class="feature-card">
               <span class="feature-icon">▦</span>
               <h3>Feed video scroll</h3>
-              <p>Video member tampil satu per satu seperti feed vertikal, lengkap dengan filter platform dan niche agar mudah menemukan kreator yang relevan.</p>
+              <p>Video member tampil satu per satu seperti feed vertikal, Tugas feed mengikuti platform utama yang kamu pilih saat daftar, lengkap dengan filter niche.</p>
             </article>
             <article class="feature-card">
               <span class="feature-icon">✎</span>
@@ -133,12 +132,12 @@ export const prerender = false;
             <article class="flow-card">
               <span class="flow-number">1</span>
               <h3>Daftar manual, diverifikasi admin</h3>
-              <p>Isi nama, username, email, WhatsApp, dan password. Admin memeriksa data dasar itu lalu menerima atau menolak pendaftaranmu; platform, niche, dan link profil dilengkapi setelah diterima.</p>
+              <p>Isi nama, username, email, WhatsApp, platform, niche, link/nama profil, dan password. Admin memeriksa data itu lalu menerima atau menolak pendaftaranmu.</p>
             </article>
             <article class="flow-card">
               <span class="flow-number">2</span>
               <h3>Scroll feed komunitas</h3>
-              <p>Pilih platform atau niche, lalu scroll video member satu per satu. Buka video asli bila ingin melihatnya di platform asal.</p>
+              <p>Feed hanya menampilkan video dari platform utamamu. Pilih niche, scroll video member satu per satu, dan buka video asli bila perlu.</p>
             </article>
             <article class="flow-card">
               <span class="flow-number">3</span>
@@ -148,7 +147,7 @@ export const prerender = false;
             <article class="flow-card">
               <span class="flow-number">4</span>
               <h3>Share link videomu</h3>
-              <p>Tempel link TikTok, Facebook, YouTube, atau Shopee Video. Sistem mengenali platformnya dan memasukkan video ke feed.</p>
+              <p>Tempel link dari platform utamamu. Platform bisa diganti dari menu Profil, lalu tugas feed dan link yang dapat dibagikan ikut menyesuaikan.</p>
             </article>
             <article class="flow-card">
               <span class="flow-number">5</span>
@@ -174,7 +173,7 @@ export const prerender = false;
             <article><span>Member baru</span><strong><b id="welcomePoints">20</b> poin</strong><p>Poin selamat datang saat akun dibuat.</p></article>
             <article><span>Feedback spesifik</span><strong>+<b id="feedbackPoints">10</b> poin</strong><p>Untuk masukan yang memenuhi aturan kualitas.</p></article>
             <article><span>Ditandai membantu</span><strong>+<b id="helpfulBonus">5</b> poin</strong><p>Bonus dari pemilik video yang terbantu.</p></article>
-            <article><span>Share link</span><strong><b id="postCostFirst">50</b> poin</strong><p>Biaya menampilkan satu link video di feed komunitas.</p></article>
+            <article><span>Share link pertama</span><strong><b id="postCostFirst">20</b> poin</strong><p>Biaya link pertama. Link berikutnya mengikuti pengaturan admin.</p></article>
             <article><span>Saldo kurang</span><strong>Feedback dulu</strong><p>Beri masukan spesifik untuk mengumpulkan poin sebelum share link.</p></article>
             <article><span>Sesi tampil</span><strong>Pilih jam</strong><p>Admin mengatur jam dan kuota sesi. Video otomatis tampil dan berhenti sesuai sesi pilihanmu.</p></article>
           </div>
@@ -222,7 +221,7 @@ export const prerender = false;
           setText('welcomePoints', settings.welcome_points);
           setText('feedbackPoints', settings.feedback_points);
           setText('helpfulBonus', settings.helpful_bonus);
-          setText('postCostFirst', settings.post_cost);
+          setText('postCostFirst', settings.first_post_cost);
           setText('postDuration', settings.post_duration_hours);
           if (settings.announcement) document.getElementById('landingAnnouncement').textContent = settings.announcement;
           if (data.user) {
@@ -231,7 +230,6 @@ export const prerender = false;
               link.href = '/app';
               link.textContent = id === 'landingLogin' ? 'Buka portal' : 'Masuk ke portal member';
             }
-            document.getElementById('landingRegister').classList.add('hidden');
           }
         } catch {}
       }

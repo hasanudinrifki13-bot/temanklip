@@ -1,9 +1,11 @@
-import { bindings, defineConfig } from 'cf/config';
+import { bindings, defineConfig, triggers } from 'cf/config';
 
 export default defineConfig({
   worker: {
     name: 'temanklip',
     compatibilityDate: '2026-12-31',
+    entrypoint: './src/worker.ts',
+    triggers: [triggers.scheduled({ schedule: '* * * * *' })],
     env: {
       // Hanya secret wajib. Google/OTP sedang nonaktif; tambahkan binding-nya lagi saat diaktifkan.
       TURSO_DATABASE_URL: bindings.secret(),

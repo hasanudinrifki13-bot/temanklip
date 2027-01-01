@@ -83,14 +83,10 @@ export const prerender = false;
           <section class="panel member-filter-panel">
             <div>
               <h2 class="filter-title">Cari poin dari feedback berkualitas</h2>
-              <p class="muted small">Pilih platform atau niche, tonton videonya, lalu beri masukan spesifik. Feed mengutamakan video yang belum banyak menerima feedback.</p>
+              <p class="muted small">Tugasmu hanya menampilkan video dari platform utama di profilmu. Ganti platform dari menu Profil bila ingin tugasnya berubah.</p>
             </div>
             <div class="filters" id="platformFilters">
-              <button class="chip active" data-platform="all" type="button">Semua</button>
-              <button class="chip" data-platform="tiktok" type="button">TikTok</button>
-              <button class="chip" data-platform="youtube" type="button">YouTube</button>
-              <button class="chip" data-platform="facebook" type="button">Facebook</button>
-              <button class="chip" data-platform="shopee" type="button">Shopee Video</button>
+              <span class="chip active" id="lockedPlatformChip">Platform profil</span>
             </div>
             <div class="member-filter-actions">
               <select class="select" id="nicheFilter" aria-label="Filter niche">
@@ -209,7 +205,7 @@ export const prerender = false;
     <div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true">
       <div class="modal">
         <div class="modal-head">
-          <div><h2 id="profileModalTitle">Lengkapi profil</h2><p>Platform, niche, dan link akun video diisi setelah akun diterima admin.</p></div>
+          <div><h2 id="profileModalTitle">Lengkapi profil</h2><p>Ganti platform di sini bila tugas Cari Poin ingin mengikuti platform lain.</p></div>
           <button class="close-btn" data-close="profileModal" type="button" aria-label="Tutup">×</button>
         </div>
         <form class="form" id="profileForm">
@@ -232,9 +228,9 @@ export const prerender = false;
             </div>
           </div>
           <div class="field">
-            <label for="profileUrl">Link profil/akun video</label>
-            <input id="profileUrl" type="url" placeholder="https://www.tiktok.com/@username" required />
-            <small>Link ini membantu member lain mengenali akun dan niche videomu.</small>
+            <label for="profileUrl">Link atau nama profil</label>
+            <input id="profileUrl" placeholder="https://www.tiktok.com/@username atau @username" required />
+            <small>Harus sesuai platform utama. Setelah disimpan, feed tugas langsung menyesuaikan.</small>
           </div>
           <button class="btn btn-primary btn-block" id="profileSaveButton" type="submit">Simpan profil</button>
         </form>
@@ -312,7 +308,8 @@ export const prerender = false;
         balance: 0,
         settings: null,
         posts: [],
-        platform: 'all',
+        platform: '',
+        hasPosted: false,
         niche: 'all',
         aspect: 'Hook',
         sessions: [],
@@ -408,6 +405,9 @@ export const prerender = false;
         state.balance = data.balance || 0;
         state.settings = data.settings;
         state.sessions = data.sessions || [];
+        state.hasPosted = Boolean(data.has_posted);
+        state.platform = ({ TikTok: 'tiktok', Facebook: 'facebook', YouTube: 'youtube', 'Shopee Video': 'shopee' })[state.user?.social_platform] || '';
+        $('lockedPlatformChip').textContent = state.user?.social_platform ? `Tugas: ${state.user.social_platform}` : 'Pilih platform di Profil';
         renderShareSessions();
         $('walletPoints').textContent = state.balance;
         $('balanceValue').textContent = state.balance;
@@ -420,15 +420,15 @@ export const prerender = false;
         $('announcement').textContent = data.settings?.announcement || '';
         if (state.user) $('greetingTitle').textContent = `Halo, ${state.user.display_name}.`;
 
-        const cost = data.settings?.post_cost || 50;
+        const cost = state.hasPosted ? (data.settings?.post_cost ?? 50) : (data.settings?.first_post_cost ?? 20);
         const progress = Math.min(100, Math.round((state.balance / cost) * 100));
         $('balanceProgress').style.width = `${progress}%`;
         $('balanceHint').textContent = state.user
           ? state.balance >= cost
-            ? `Poinmu cukup untuk share link berikutnya (${cost} poin).`
-            : `Butuh ${cost - state.balance} poin lagi untuk share link berikutnya. Feedback berkualitas memberi ${data.settings.feedback_points} poin.`
+            ? `Poinmu cukup untuk share link ${state.hasPosted ? 'berikutnya' : 'pertama'} (${cost} poin).`
+            : `Butuh ${cost - state.balance} poin lagi untuk share link ${state.hasPosted ? 'berikutnya' : 'pertama'}. Feedback berkualitas memberi ${data.settings.feedback_points} poin.`
           : 'Masuk untuk mulai mengumpulkan poin.';
-        $('shareHint').textContent = `Setiap share link memakai ${cost} poin dan langsung dipotong dari saldomu. Pilih sesi tampil dan kuotanya; video yang sama boleh dimasukkan lagi tanpa cooldown.`;
+        $('shareHint').textContent = `${state.hasPosted ? 'Share link berikutnya' : 'Share link pertama'} memakai ${cost} poin. Batas share hari ini ${data.settings.daily_post_limit} link. Link harus dari ${state.user?.social_platform || 'platform utama profilmu'}; ganti platform di Profil bila perlu.`;
 
         if (state.user) {
           const complete = profileComplete();
@@ -438,7 +438,7 @@ export const prerender = false;
               <div><strong>${escapeHtml(state.user.display_name)}</strong><span>@${escapeHtml(state.user.username)}${complete ? ` · ${escapeHtml(state.user.social_platform)} · ${escapeHtml(state.user.niche)}` : ' · Profil belum lengkap'}</span>${state.user.email ? `<span class="verified-email">${escapeHtml(state.user.email)}</span>` : ''}</div>
             </div>
             ${complete
-              ? `<div class="profile-summary"><a href="${escapeHtml(state.user.social_profile_url)}" target="_blank" rel="noreferrer">Buka profil ${escapeHtml(state.user.social_platform)}</a><button class="btn btn-ghost" id="editProfileButton" type="button">Edit profil</button></div>`
+              ? `<div class="profile-summary"><a href="/kreator/${encodeURIComponent(state.user.username)}">Profil publik</a><a href="${escapeHtml(state.user.social_profile_url)}" target="_blank" rel="noreferrer">Buka ${escapeHtml(state.user.social_platform)}</a><button class="btn btn-ghost" id="editProfileButton" type="button">Edit profil</button></div>`
               : `<div class="profile-incomplete"><strong>Lengkapi profil dulu</strong><span>Isi platform utama, niche, dan link akun video agar bisa share link ke feed.</span><button class="btn btn-primary btn-block" id="completeProfileButton" type="button">Lengkapi profil</button></div>`}`;
           $('completeProfileButton')?.addEventListener('click', openProfileModal);
           $('editProfileButton')?.addEventListener('click', openProfileModal);
@@ -501,7 +501,7 @@ export const prerender = false;
         const list = $('feedList');
         $('feedCount').textContent = `${state.posts.length} video`;
         if (!state.posts.length) {
-          list.innerHTML = `<div class="empty-feed"><div><h2>Belum ada video di filter ini</h2><p>Jadilah kreator pertama yang menampilkan video di kategori ini, atau ubah filter platform dan niche.</p><button class="btn btn-coral" id="emptyShare" type="button">Share link video</button></div></div>`;
+          list.innerHTML = `<div class="empty-feed"><div><h2>Belum ada video di filter ini</h2><p>Belum ada video dari platform utamamu pada filter ini. Coba niche lain atau ganti platform dari menu Profil.</p><button class="btn btn-coral" id="emptyShare" type="button">Share link video</button></div></div>`;
           $('emptyShare')?.addEventListener('click', () => openShareModal());
           return;
         }
@@ -522,7 +522,7 @@ export const prerender = false;
             <div class="card-info">
               <div class="creator">
                 <span class="avatar">${escapeHtml(post.display_name.slice(0, 1).toUpperCase())}</span>
-                <div><strong>${escapeHtml(post.display_name)}</strong><span>@${escapeHtml(post.username)}</span></div>
+                <div><a class="creator-profile-link" href="/kreator/${encodeURIComponent(post.username)}"><strong>${escapeHtml(post.display_name)}</strong><span>@${escapeHtml(post.username)}</span></a></div>
               </div>
               <h2>${escapeHtml(post.title)}</h2>
               <div class="meta-row">
@@ -639,14 +639,6 @@ export const prerender = false;
         }
       }
 
-      $('platformFilters').addEventListener('click', async (event) => {
-        const button = event.target.closest('[data-platform]');
-        if (!button) return;
-        document.querySelectorAll('#platformFilters .chip').forEach((chip) => chip.classList.remove('active'));
-        button.classList.add('active');
-        state.platform = button.dataset.platform;
-        try { await loadFeed(); } catch (error) { toast(error.message, true); }
-      });
       $('nicheFilter').addEventListener('change', async (event) => {
         state.niche = event.target.value;
         try { await loadFeed(); } catch (error) { toast(error.message, true); }
@@ -714,6 +706,7 @@ export const prerender = false;
           closeModal('profileModal');
           toast(data.message);
           await loadMe();
+          await loadFeed();
         } catch (error) {
           toast(error.message, true);
         } finally {

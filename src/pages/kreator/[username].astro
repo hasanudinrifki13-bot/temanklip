@@ -1,0 +1,144 @@
+---
+import '../../styles/global.css';
+import { embedUrlFor, ensureDb, refreshScheduledPosts } from '../../lib/db';
+
+export const prerender = false;
+
+const username = String(Astro.params.username ?? '').trim().toLowerCase();
+const db = await ensureDb();
+await refreshScheduledPosts(db);
+const creatorResult = await db.execute({
+  sql: `SELECT id, username, display_name, niche, status, avatar_url,
+               social_platform, social_profile_url, created_at
+        FROM users
+        WHERE username = ? AND status IN ('active', 'limited')
+        LIMIT 1`,
+  args: [username],
+});
+const creator = creatorResult.rows[0] as Record<string, unknown> | undefined;
+if (!creator) Astro.response.status = 404;
+
+const statsResult = creator ? await db.execute({
+  sql: `SELECT
+          (SELECT COUNT(*) FROM posts WHERE user_id = ? AND is_demo = 0) AS total_posts,
+          (SELECT COUNT(*) FROM posts WHERE user_id = ? AND is_demo = 0 AND status = 'active' AND expires_at > ?) AS active_posts,
+          (SELECT COUNT(*) FROM feedback f JOIN posts p ON p.id = f.post_id WHERE p.user_id = ?) AS feedback_received,
+          (SELECT COUNT(*) FROM feedback f JOIN posts p ON p.id = f.post_id WHERE p.user_id = ? AND f.helpful = 1) AS helpful_feedback,
+          (SELECT COUNT(*) FROM feedback WHERE user_id = ?) AS feedback_given`,
+  args: [String(creator.id), String(creator.id), new Date().toISOString(), String(creator.id), String(creator.id), String(creator.id)],
+}) : null;
+const stats = statsResult?.rows[0] as Record<string, unknown> | undefined;
+const postsResult = creator ? await db.execute({
+  sql: `SELECT p.id, p.platform, p.url, p.normalized_url, p.video_id, p.title, p.niche,
+               p.status, p.is_demo, p.created_at, p.expires_at,
+               COUNT(f.id) AS feedback_count
+        FROM posts p
+        LEFT JOIN feedback f ON f.post_id = p.id
+        WHERE p.user_id = ? AND p.is_demo = 0 AND p.status = 'active' AND p.expires_at > ?
+        GROUP BY p.id
+        ORDER BY p.created_at DESC
+        LIMIT 12`,
+  args: [String(creator.id), new Date().toISOString()],
+}) : null;
+const posts: Array<Record<string, unknown>> = (postsResult?.rows ?? []).map((row) => {
+  const post = row as Record<string, unknown>;
+  return { ...post, embed_url: embedUrlFor(post as never) };
+});
+const platformNames: Record<string, string> = {
+  tiktok: 'TikTok', youtube: 'YouTube Shorts', facebook: 'Facebook Reels', shopee: 'Shopee Video',
+};
+const joined = creator
+  ? new Date(String(creator.created_at)).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+  : '';
+---
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#a63a56" />
+    <meta name="description" content={creator ? `Profil publik ${creator.display_name} di TemanKlip.` : 'Profil kreator TemanKlip tidak ditemukan.'} />
+    <title>{creator ? `${creator.display_name} (@${creator.username})` : 'Kreator tidak ditemukan'} — TemanKlip</title>
+    <link rel="icon" href="/logo.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body class="landing-body">
+    <div class="landing-shell creator-shell">
+      <header class="landing-header">
+        <a class="brand" href="/">
+          <img class="logo" src="/logo.png" alt="Logo TemanKlip" />
+          <span><strong>TemanKlip</strong><span>Saling dukung, tumbuh konsisten</span></span>
+        </a>
+        <div class="landing-header-actions">
+          <a class="btn btn-ghost" href="/app#cari-poin">Feed member</a>
+          <a class="btn btn-primary" href="/masuk?mode=daftar">Daftar</a>
+        </div>
+      </header>
+
+      {creator ? (
+        <main class="creator-profile">
+          <section class="creator-hero panel">
+            <div class="creator-identity">
+              {creator.avatar_url
+                ? <img class="creator-avatar" src={String(creator.avatar_url)} alt="" referrerpolicy="no-referrer" />
+                : <span class="creator-avatar creator-avatar-fallback">{String(creator.display_name).slice(0, 1).toUpperCase()}</span>}
+              <div>
+                <span class="eyebrow">Profil publik kreator</span>
+                <h1>{creator.display_name}</h1>
+                <p>@{creator.username} · {creator.social_platform || 'Platform belum dipilih'} · {creator.niche || 'Umum'}</p>
+                <small>Bergabung {joined}</small>
+              </div>
+            </div>
+            {creator.social_profile_url && (
+              <a class="btn btn-primary" href={String(creator.social_profile_url)} target="_blank" rel="noreferrer">
+                Buka profil {creator.social_platform}
+              </a>
+            )}
+          </section>
+
+          <section class="creator-stats" aria-label="Statistik kreator">
+            <article><strong>{stats?.total_posts ?? 0}</strong><span>Video dibagikan</span></article>
+            <article><strong>{stats?.active_posts ?? 0}</strong><span>Sedang tampil</span></article>
+            <article><strong>{stats?.feedback_received ?? 0}</strong><span>Feedback diterima</span></article>
+            <article><strong>{stats?.helpful_feedback ?? 0}</strong><span>Feedback membantu</span></article>
+            <article><strong>{stats?.feedback_given ?? 0}</strong><span>Feedback diberikan</span></article>
+          </section>
+
+          <section class="creator-videos">
+            <div class="section-head"><h2>Video yang sedang tampil</h2><span>{posts.length} video</span></div>
+            {posts.length ? (
+              <div class="creator-video-grid">
+                {posts.map((post) => (
+                  <article class="creator-video-card">
+                    {post.embed_url
+                      ? <iframe src={String(post.embed_url)} title={String(post.title)} loading="lazy" allowfullscreen></iframe>
+                      : <div class="creator-video-placeholder"><span>{platformNames[String(post.platform)] || post.platform}</span><strong>Preview dibuka di platform asal</strong></div>}
+                    <div class="creator-video-body">
+                      <span class="platform-badge">{platformNames[String(post.platform)] || post.platform}</span>
+                      <h3>{post.title}</h3>
+                      <p>{post.niche} · {post.feedback_count} feedback</p>
+                      <a class="btn btn-ghost" href={String(post.url)} target="_blank" rel="noreferrer">Buka video asli</a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div class="empty-feed"><div><h2>Belum ada video tampil</h2><p>Kreator ini belum mempunyai video aktif pada sesi saat ini.</p></div></div>
+            )}
+          </section>
+        </main>
+      ) : (
+        <main class="creator-profile">
+          <section class="panel creator-not-found">
+            <span class="eyebrow">Profil publik kreator</span>
+            <h1>Kreator tidak ditemukan</h1>
+            <p>Profil ini belum aktif, sudah dihapus, atau username-nya berubah.</p>
+            <a class="btn btn-primary" href="/">Kembali ke TemanKlip</a>
+          </section>
+        </main>
+      )}
+    </div>
+  </body>
+</html>

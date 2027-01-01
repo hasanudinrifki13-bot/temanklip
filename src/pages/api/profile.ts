@@ -1,13 +1,8 @@
 import type { APIRoute } from 'astro';
-import { ensureDb, getCurrentUser, isSameOrigin, json, readJson } from '../../lib/db';
+import { ensureDb, getCurrentUser, isSameOrigin, json, normalizeSocialProfileUrl, readJson, SOCIAL_NICHES, SOCIAL_PLATFORMS } from '../../lib/db';
 
 export const prerender = false;
 
-const PLATFORMS = ['TikTok', 'Facebook', 'YouTube', 'Shopee Video'];
-const NICHES = [
-  'Umum', 'Edukasi', 'Tutorial', 'Affiliate', 'Kuliner', 'Komedi',
-  'Gaming', 'Musik', 'Bisnis', 'Komunitas', 'Teknologi', 'Lifestyle',
-];
 
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -20,29 +15,17 @@ export const POST: APIRoute = async ({ request }) => {
     if (body.__too_large) return json({ error: 'Data terlalu besar.' }, 413);
     const socialPlatform = String(body.social_platform ?? '').trim();
     const niche = String(body.niche ?? '').trim();
-    const socialProfileUrl = String(body.social_profile_url ?? '').trim();
+    const socialProfileUrl = normalizeSocialProfileUrl(socialPlatform, String(body.social_profile_url ?? ''));
 
-    if (!PLATFORMS.includes(socialPlatform)) {
+    if (!(SOCIAL_PLATFORMS as readonly string[]).includes(socialPlatform)) {
       return json({ error: 'Pilih platform utama akun videomu.' }, 400);
     }
-    if (!NICHES.includes(niche)) {
+    if (!(SOCIAL_NICHES as readonly string[]).includes(niche)) {
       return json({ error: 'Pilih niche utama yang valid.' }, 400);
     }
-    try {
-      if (socialProfileUrl.length > 500) throw new Error('invalid');
-      const profileUrl = new URL(socialProfileUrl);
-      if (!['http:', 'https:'].includes(profileUrl.protocol)) throw new Error('invalid');
-      const host = profileUrl.hostname.toLowerCase().replace(/^www\./, '');
-      const isHost = (domain: string) => host === domain || host.endsWith(`.${domain}`);
-      const hostOk = socialPlatform === 'TikTok' ? isHost('tiktok.com')
-        : socialPlatform === 'YouTube' ? isHost('youtube.com') || host === 'youtu.be'
-        : socialPlatform === 'Facebook' ? isHost('facebook.com') || host === 'fb.watch'
-        : isHost('shopee.co.id') || isHost('shopee.com') || host === 'shp.ee';
-      if (!hostOk) throw new Error('invalid');
-    } catch {
-      return json({ error: 'Link profil harus berasal dari platform utama yang dipilih.' }, 400);
+    if (!socialProfileUrl) {
+      return json({ error: 'Link atau nama profil harus berasal dari platform utama yang dipilih.' }, 400);
     }
-
     const now = new Date().toISOString();
     await db.execute({
       sql: `UPDATE users SET
@@ -54,7 +37,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     return json({
       message: user.profile_completed_at
-        ? 'Profil berhasil diperbarui.'
+        ? `Profil berhasil diperbarui. Tugas Cari Poin sekarang hanya menampilkan ${socialPlatform}.`
         : 'Profil lengkap. Sekarang kamu bisa share link video pertamamu.',
       profile: {
         social_platform: socialPlatform,

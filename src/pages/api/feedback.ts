@@ -8,6 +8,7 @@ import {
   json,
   notifyUser,
   normalizeText,
+  platformSlug,
   readJson,
   startOfTodayIso,
 } from '../../lib/db';
@@ -41,7 +42,7 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const postResult = await db.execute({
-      sql: `SELECT id, user_id, is_demo, status, expires_at, title FROM posts WHERE id = ?`,
+      sql: `SELECT id, user_id, platform, is_demo, status, expires_at, title FROM posts WHERE id = ?`,
       args: [postId],
     });
     const post = postResult.rows[0];
@@ -49,6 +50,9 @@ export const POST: APIRoute = async ({ request }) => {
       return json({ error: 'Video ini sudah tidak aktif di feed.' }, 404);
     }
     if (String(post.user_id) === user.id) return json({ error: 'Kamu tidak bisa memberi feedback ke videomu sendiri.' }, 400);
+    if (String(post.platform) !== platformSlug(user.social_platform)) {
+      return json({ error: `Tugasmu mengikuti platform utama ${user.social_platform || 'yang dipilih di profil'}. Video ini dari platform lain.` }, 403);
+    }
 
     const settings = await getSettings(db);
     const today = startOfTodayIso();
